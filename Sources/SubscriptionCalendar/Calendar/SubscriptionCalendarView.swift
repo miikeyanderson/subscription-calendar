@@ -259,7 +259,7 @@ struct SubscriptionCalendarView: View {
                             .fontMedium(size: 15)
                             .foregroundStyle(today ? Color.calendarPaper : Color.calendarInk)
                             .frame(width: 30, height: 30)
-                            .background { if today { Circle().fill(Color.calendarInk) } }
+                            .background { if today { Circle().fill(Color.calendarHeading) } }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -309,7 +309,7 @@ struct SubscriptionCalendarView: View {
                 .padding(.horizontal, 2.3)
                 .frame(minWidth: strong ? 20 : 17, minHeight: strong ? 20 : 17)
                 .foregroundStyle(today ? Color.calendarPaper : Color.calendarInk)
-                .background(today ? Color.calendarInk : Color.calendarPaper, in: .rect(cornerRadius: 5))
+                .background(today ? Color.calendarHeading : Color.calendarPaper, in: .rect(cornerRadius: 5))
                 .shadow(color: .black.opacity(strong ? 0 : 0.17), radius: 1.5, y: 1)
                 .fixedSize()
                 .offset(x: 5.5, y: 5.5)
