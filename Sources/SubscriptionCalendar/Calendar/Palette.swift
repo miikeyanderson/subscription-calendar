@@ -10,7 +10,11 @@ nonisolated extension Color {
         })
     }
 
-    static let calendarCanvas = neutral(253, 17)
+    static let calendarCanvas = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(white: 17 / 255, alpha: 1)
+            : UIColor(red: 240 / 255, green: 241 / 255, blue: 243 / 255, alpha: 1)
+    })
     static let calendarPaper = neutral(255, 35)
     static let calendarInk = neutral(16, 247)
     static let calendarDetail = neutral(94, 188, increased: (64, 230))

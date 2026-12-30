@@ -94,7 +94,7 @@ struct SubscriptionEditor: View {
                     Image(systemName: "square.grid.2x2.fill")
                         .font(.title2)
                         .frame(width: 48, height: 48)
-                        .background(Color.calendarMenu, in: .rect(cornerRadius: 15))
+                        .background(Color.calendarPaper, in: .rect(cornerRadius: 15))
                 } else {
                     SubscriptionIcon(name: iconName, size: 48, category: iconChoice ?? review.icon(for: iconName), logo: logo)
                 }
