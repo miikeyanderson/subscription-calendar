@@ -4,7 +4,7 @@ import Observation
 /// Holds the plans in memory, and in a JSON file when created with one.
 @MainActor @Observable
 final class RenewalStore {
-    enum Failure: Error { case invalidEntry, missingEntry, unreadableFile }
+    enum Failure: Error { case invalidEntry, missingEntry, changedEntry(Renewal), unreadableFile }
 
     /// Shared by every saved calendar, so a save in one window keeps the plans added in another.
     static let saved = RenewalStore(
@@ -42,17 +42,19 @@ final class RenewalStore {
         try save(plans + [plan])
     }
 
-    func edit(_ plan: Renewal) throws {
+    func edit(_ opened: Renewal, to plan: Renewal) throws {
         guard plan.valid else { throw Failure.invalidEntry }
-        guard let index = plans.firstIndex(where: { $0.id == plan.id }) else { throw Failure.missingEntry }
+        guard let index = plans.firstIndex(where: { $0.id == opened.id }) else { throw Failure.missingEntry }
+        guard [opened, plan].contains(plans[index]) else { throw Failure.changedEntry(plans[index]) }
         var updated = plans
         updated[index] = plan
         try save(updated)
     }
 
-    func remove(_ id: UUID) throws {
-        guard plans.contains(where: { $0.id == id }) else { throw Failure.missingEntry }
-        try save(plans.filter { $0.id != id })
+    func remove(_ opened: Renewal) throws {
+        guard let current = plans.first(where: { $0.id == opened.id }) else { throw Failure.missingEntry }
+        guard current == opened else { throw Failure.changedEntry(current) }
+        try save(plans.filter { $0.id != opened.id })
     }
 
     private func save(_ updated: [Renewal]) throws {

@@ -38,12 +38,13 @@ final class RenewalStoreTests {
         try store.add(dropped)
         #expect(RenewalStore(file: file).plans == [kept, dropped])
 
+        let opened = kept
         kept.cents = 1999
-        try store.edit(kept)
-        try store.remove(dropped.id)
+        try store.edit(opened, to: kept)
+        try store.remove(dropped)
         #expect(RenewalStore(file: file).plans == [kept])
 
-        try store.remove(kept.id)
+        try store.remove(kept)
         let reopened = RenewalStore(file: file)
         #expect(reopened.plans.isEmpty)
         #expect(!reopened.unavailable)
@@ -60,10 +61,60 @@ final class RenewalStoreTests {
         var edited = saved
         edited.cents = 1
         #expect(throws: (any Error).self) { try store.add(plan("Film club")) }
-        #expect(throws: (any Error).self) { try store.edit(edited) }
-        #expect(throws: (any Error).self) { try store.remove(saved.id) }
+        #expect(throws: (any Error).self) { try store.edit(saved, to: edited) }
+        #expect(throws: (any Error).self) { try store.remove(saved) }
         #expect(store.plans == [saved])
         #expect(try Data(contentsOf: file) == before)
+    }
+
+    @Test func newerChangeIsNotOverwritten() throws {
+        let opened = plan("Music lessons")
+        let store = RenewalStore(file: file)
+        try store.add(opened)
+        var repriced = opened
+        repriced.cents = 1999
+        try store.edit(opened, to: repriced)
+
+        var renamed = opened
+        renamed.name = "Piano lessons"
+        for change in [{ try store.edit(opened, to: renamed) }, { try store.remove(opened) }] {
+            #expect {
+                try change()
+            } throws: { error in
+                guard case RenewalStore.Failure.changedEntry(let latest) = error else { return false }
+                return latest == repriced
+            }
+        }
+        #expect(RenewalStore(file: file).plans == [repriced])
+
+        renamed.cents = repriced.cents
+        try store.edit(repriced, to: renamed)
+        #expect(RenewalStore(file: file).plans == [renamed])
+    }
+
+    @Test func savingTheSameChangeTwiceIsNotAConflict() throws {
+        let opened = plan("Music lessons")
+        let store = RenewalStore(plans: [opened])
+        var edited = opened
+        edited.cents = 1999
+        try store.edit(opened, to: edited)
+        try store.edit(opened, to: edited)
+        #expect(store.plans == [edited])
+    }
+
+    @Test func removedEntryIsNotRestored() throws {
+        let opened = plan("Music lessons")
+        let store = RenewalStore(plans: [opened])
+        try store.remove(opened)
+        for change in [{ try store.edit(opened, to: opened) }, { try store.remove(opened) }] {
+            #expect {
+                try change()
+            } throws: { error in
+                guard case RenewalStore.Failure.missingEntry = error else { return false }
+                return true
+            }
+        }
+        #expect(store.plans.isEmpty)
     }
 
     @Test func damagedFileIsLeftAlone() throws {

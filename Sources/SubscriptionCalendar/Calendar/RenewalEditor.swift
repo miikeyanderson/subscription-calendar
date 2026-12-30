@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct SubscriptionEditor: View {
-    let plan: Renewal
     let store: RenewalStore
     let calendar: Calendar
     let review: SubscriptionReview
@@ -19,6 +18,9 @@ struct SubscriptionEditor: View {
     // Saving updates the store before the sheet finishes dismissing.
     // Keep the original title and actions for this presentation.
     @State private var editing: Bool
+    // The day sheet passes in a newer plan when another window saves one.
+    // Keep the version these fields came from, so that save is noticed.
+    @State private var opened: Renewal
     @State private var name: String
     @State private var iconName: String
     @State private var iconChoice: SubscriptionCategory?
@@ -27,20 +29,22 @@ struct SubscriptionEditor: View {
     @State private var frequency: RenewalCadence
     @State private var confirmingRemoval = false
     @State private var failedToSave = false
+    @State private var changedElsewhere = false
+    @State private var removedElsewhere = false
 
     init(plan: Renewal, store: RenewalStore, calendar: Calendar,
          review: SubscriptionReview, pushed: Bool = false, onFinished: @escaping (Date?) -> Void) {
-        self.plan = plan
         self.store = store
         self.calendar = calendar
         self.review = review
         self.pushed = pushed
         self.onFinished = onFinished
         _editing = State(initialValue: store.plans.contains { $0.id == plan.id })
+        _opened = State(initialValue: plan)
         _name = State(initialValue: plan.name)
         _iconName = State(initialValue: plan.name)
         _iconChoice = State(initialValue: plan.savedIcon)
-        _amount = State(initialValue: plan.price == 0 ? "" : plan.price.formatted(.number.grouping(.never).precision(.fractionLength(2))))
+        _amount = State(initialValue: Self.amount(of: plan))
         _date = State(initialValue: plan.start.date(in: calendar) ?? Date())
         _frequency = State(initialValue: plan.cadence)
     }
@@ -249,20 +253,50 @@ struct SubscriptionEditor: View {
         } message: {
             Text("Your calendar is unchanged. Try again in a moment.")
         }
+        .alert("Subscription changed", isPresented: $changedElsewhere) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("It was changed in another window, so your change wasn’t made. You’re now seeing the latest version.")
+        }
+        .alert("Subscription removed", isPresented: $removedElsewhere) {
+            Button("OK", role: .cancel) { onFinished(nil) }
+        } message: {
+            Text("It was already removed from your calendar in another window.")
+        }
+    }
+
+    private static func amount(of plan: Renewal) -> String {
+        plan.price == 0 ? "" : plan.price.formatted(.number.grouping(.never).precision(.fractionLength(2)))
+    }
+
+    private func show(_ latest: Renewal) {
+        opened = latest
+        name = latest.name
+        iconName = latest.name
+        iconChoice = latest.savedIcon
+        amount = Self.amount(of: latest)
+        date = latest.start.date(in: calendar) ?? Date()
+        frequency = latest.cadence
     }
 
     private func apply(removing: Bool) {
         do {
             if removing {
-                try store.remove(plan.id)
+                try store.remove(opened)
                 onFinished(nil)
             } else if let cents, let clean = Renewal.cleanName(name) {
-                var updated = Renewal(id: plan.id, name: clean, cents: cents, start: BillingDay(date, in: calendar),
+                var updated = Renewal(id: opened.id, name: clean, cents: cents, start: BillingDay(date, in: calendar),
                                       cadence: frequency, kind: icon.renewalKind)
                 updated.iconKey = iconChoice?.rawValue ?? "automatic"
-                if editing { try store.edit(updated) } else { try store.add(updated) }
-                onFinished(!editing || updated.start != plan.start ? date : nil)
+                if editing { try store.edit(opened, to: updated) } else { try store.add(updated) }
+                onFinished(!editing || updated.start != opened.start ? date : nil)
             }
+        } catch RenewalStore.Failure.changedEntry(let latest) {
+            input = nil
+            show(latest)
+            changedElsewhere = true
+        } catch RenewalStore.Failure.missingEntry {
+            removedElsewhere = true
         } catch {
             failedToSave = true
         }
