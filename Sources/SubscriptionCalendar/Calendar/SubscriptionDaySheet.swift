@@ -21,7 +21,7 @@ struct SubscriptionDaySheet<Editor: View>: View {
                         editor(item.renewal)
                     } label: {
                         HStack(spacing: 12) {
-                            SubscriptionRowLabel(plan: item.renewal, detail: item.renewal.cadence.rawValue.capitalized,
+                            SubscriptionRowLabel(plan: item.renewal, detail: item.renewal.cadence.name,
                                                  review: review)
                             Image(systemName: "chevron.forward")
                                 .fontSemibold(size: 12)

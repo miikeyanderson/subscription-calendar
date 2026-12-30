@@ -174,9 +174,7 @@ struct SubscriptionEditor: View {
                     Divider()
                     field("Repeats") {
                         Picker("Repeats", selection: $frequency) {
-                            Text("Weekly").tag(RenewalCadence.weekly)
-                            Text("Monthly").tag(RenewalCadence.monthly)
-                            Text("Yearly").tag(RenewalCadence.yearly)
+                            ForEach(RenewalCadence.allCases) { Text($0.name).tag($0) }
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)

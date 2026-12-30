@@ -100,6 +100,32 @@ final class CalendarDemoTests: XCTestCase {
         XCTAssertEqual(total.value as? String, "$110.47")
     }
 
+    func testRepeatsEveryThreeMonths() {
+        launch()
+        button("day.15").tap()
+        let name = app.textFields["subscriptions.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Water filter")
+        app.textFields["subscriptions.price"].tap()
+        app.textFields["subscriptions.price"].typeText("10")
+        button("frequency").tap()
+        app.buttons["Every 3 months"].firstMatch.tap()
+        capture("Every 3 months")
+        button("save").tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(total.value as? String, "$120.47")
+        button("day.15").tap()
+        XCTAssertTrue(button("schedule").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("schedule").label.contains("Every 3 months"))
+        app.buttons["Close"].firstMatch.tap()
+        for (title, amount) in [("February", "$110.47"), ("March", "$110.47"), ("April", "$120.47")] {
+            button("next").tap()
+            XCTAssertTrue(month.wait(for: \.label, toEqual: "\(title) 2027", timeout: 5))
+            XCTAssertEqual(total.value as? String, amount)
+        }
+    }
+
     func testLargeTextEditor() {
         launch(large: true)
         button("add").tap()

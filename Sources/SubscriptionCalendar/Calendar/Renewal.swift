@@ -22,9 +22,9 @@ struct BillingDay: Codable, Hashable {
 }
 
 enum RenewalCadence: String, Codable, CaseIterable, Identifiable {
-    case weekly, monthly, yearly
+    case weekly, monthly, quarterly, yearly
     var id: Self { self }
-    var name: String { rawValue.capitalized }
+    var name: String { self == .quarterly ? "Every 3 months" : rawValue.capitalized }
 }
 
 enum RenewalKind: String, Codable, CaseIterable, Identifiable {
@@ -115,7 +115,9 @@ struct Renewal: Codable, Equatable, Identifiable {
                 return calendar.startOfDay(for: date)
             }
         }
-        guard cadence != .yearly || calendar.component(.month, from: startOfMonth) == start.month,
+        let monthsApart = calendar.component(.month, from: startOfMonth) - start.month
+        guard cadence != .yearly || monthsApart == 0,
+              cadence != .quarterly || monthsApart.isMultiple(of: 3),
               let last = calendar.range(of: .day, in: .month, for: startOfMonth)?.last,
               let due = calendar.date(byAdding: .day, value: min(start.day, last) - 1, to: startOfMonth),
               due >= anchor else { return [] }

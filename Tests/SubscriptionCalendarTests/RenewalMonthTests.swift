@@ -41,6 +41,17 @@ struct RenewalMonthTests {
         #expect(days(item, 2028, 2) == [29])
     }
 
+    @Test func quarterlySkipsMonthsBetween() {
+        let item = plan(date(2026, 11, 30), .quarterly)
+        #expect(days(item, 2026, 8).isEmpty)
+        #expect(days(item, 2026, 11) == [30])
+        #expect(days(item, 2026, 12).isEmpty)
+        #expect(days(item, 2027, 1).isEmpty)
+        #expect(days(item, 2027, 2) == [28])
+        #expect(days(item, 2027, 5) == [30])
+        #expect(days(item, 2027, 11) == [30])
+    }
+
     @Test func firstDayIsInclusive() {
         for cadence in RenewalCadence.allCases {
             let item = plan(date(2027, 1, 29), cadence)
