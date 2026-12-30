@@ -18,6 +18,7 @@ final class CalendarDemoTests: XCTestCase {
                 "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityLarge.rawValue
             ]
         }
+        app.launchArguments.append("-sampleData")
         app.launch()
         XCTAssertTrue(month.waitForExistence(timeout: 8))
         XCTAssertEqual(month.label, "January 2027")

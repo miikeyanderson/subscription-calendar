@@ -5,7 +5,7 @@ import SwiftUI
 struct CalendarDemo: App {
     var body: some Scene {
         WindowGroup {
-            SubscriptionCalendar(sampleData: true)
+            SubscriptionCalendar(sampleData: ProcessInfo.processInfo.arguments.contains("-sampleData"))
         }
     }
 }

@@ -12,9 +12,11 @@ The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged wi
 
 1. Open [CalendarDemo.xcodeproj](Demo/CalendarDemo.xcodeproj) in Xcode 27.2 or another compatible Xcode with Swift 6.2 or later.
 2. Select **CalendarDemo**, choose an iPhone simulator running iOS 18.6 or later and press **⌘R**.
-3. Tap **12**, then **Studio tools** to edit the $14 renewal. Tap an empty date to add an entry. Swipe left for February or tap the month title to return to the demo’s reference date.
+3. Tap a date or **+** to add a subscription. The calendar starts empty on today’s date and keeps your entries between launches.
 
-The project links the local package. The demo uses nine fictional monthly subscriptions, a reference date of December 29, 2026 and an opening month of January 2027. Changes live in memory and reset on relaunch. No account, external service or project generator is required.
+To open the sample calendar shown above, choose **Product > Scheme > Edit Scheme**, select **Run**, then **Arguments**, and add `-sampleData` under **Arguments Passed On Launch**. It has nine fictional monthly subscriptions, a reference date of December 29, 2026 and an opening month of January 2027. Tap **12**, then **Studio tools** to edit the $14 renewal. Swipe left for February or tap the month title to return to the reference date. Sample changes live in memory and reset on relaunch.
+
+The project links the local package. No account, external service or project generator is required.
 
 ## Use the package
 
@@ -26,12 +28,12 @@ import SwiftUI
 
 struct CalendarScreen: View {
     var body: some View {
-        SubscriptionCalendar(sampleData: true)
+        SubscriptionCalendar()
     }
 }
 ```
 
-Use `SubscriptionCalendar()` for an empty, session-only calendar starting today. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. A checkmark means a date has passed. The calendar cannot confirm a payment or cancel a subscription.
+`SubscriptionCalendar()` starts today and saves entries to `SubscriptionCalendar/plans.json` in the app’s Application Support folder. Every calendar in the app shares that file. If the file can’t be read, the calendar says so and leaves it unchanged. Use `SubscriptionCalendar(sampleData: true)` for the in-memory sample. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. A checkmark means a date has passed. The calendar cannot confirm a payment or cancel a subscription.
 
 ## Contribute to the app calendar
 
@@ -45,7 +47,7 @@ Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Ca
 | Add, edit and remove | RenewalEditor.swift |
 | Colors, type and symbols | Palette.swift, Typography.swift, SubscriptionCategory.swift, SubscriptionIcon.swift |
 
-Open a pull request against `main`. Describe how to reproduce the issue and include a test or before-and-after screenshots for visual changes. Keep demo fixtures and session storage outside the shared folder. Maintainers can port a reviewed change to the matching app files and test it there. Merging here does not change the shipped app automatically.
+Open a pull request against `main`. Describe how to reproduce the issue and include a test or before-and-after screenshots for visual changes. Keep demo fixtures and storage outside the shared folder. Maintainers can port a reviewed change to the matching app files and test it there. Merging here does not change the shipped app automatically.
 
 ### Tests
 

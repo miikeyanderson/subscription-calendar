@@ -16,13 +16,13 @@ At extraction, 14 files under [Calendar](../Sources/SubscriptionCalendar/Calenda
 
 The fifteenth file, **RenewalCalendar.swift**, accepts a reference day and an initial month. These replace the app’s simulator-only clock override and let the demo open a reproducible month. Its routing and presentation logic are unchanged.
 
-The [session store](../Sources/SubscriptionCalendar/RenewalStore.swift) implements the operations the views call without writing files. The [package entry point](../Sources/SubscriptionCalendar/SubscriptionCalendar.swift) supplies the sample records, rounded typography, tint and a demo-specific privacy destination. The app’s storage, app icon, private project settings and release infrastructure are outside this repository.
+The [store](../Sources/SubscriptionCalendar/RenewalStore.swift) implements the operations the views call. It saves entries to a JSON file and keeps the sample calendar in memory. The [package entry point](../Sources/SubscriptionCalendar/SubscriptionCalendar.swift) supplies the sample records, rounded typography, tint and a package-specific privacy destination. The app’s storage, app icon, private project settings and release infrastructure are outside this repository.
 
-Changes in the shared files can be reviewed and applied by filename. Keep the reference clock, sample data and session storage separate when porting a patch. The app has its own release process and does not track this repository automatically.
+Changes in the shared files can be reviewed and applied by filename. Keep the reference clock, sample data and package storage separate when porting a patch. The app has its own release process and does not track this repository automatically.
 
 ## Visual checks
 
-These images come from the runnable demo on an iPhone 18 Pro simulator, with US English and standard text size. The example data matches the fictional records used for the release screenshots. The three entries on January 12 total $31.49. January has nine renewals totaling $110.47.
+These images come from the runnable demo, launched with `-sampleData` on an iPhone 18 Pro simulator, with US English and standard text size. The example data matches the fictional records used for the release screenshots. The three entries on January 12 total $31.49. January has nine renewals totaling $110.47.
 
 <p align="center">
   <img src="editor.png" width="38%" alt="Edit Studio tools, a monthly subscription costing $14">

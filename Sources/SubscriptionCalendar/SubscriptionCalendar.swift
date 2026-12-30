@@ -1,22 +1,22 @@
 import SwiftUI
 
-/// A session-only calendar. Create a new view identity to start another session.
+/// A renewal calendar saved in the app's Application Support folder. Sample calendars stay in memory.
 public struct SubscriptionCalendar: View {
-    @State private var store: RenewalStore
+    @State private var sampleStore = RenewalStore(plans: Sample.plans)
     private let sample: Bool
 
     /// With sample data, the calendar opens January 2027 from a fixed December reference day.
     public init(sampleData: Bool = false) {
         sample = sampleData
-        _store = State(initialValue: RenewalStore(plans: sampleData ? Sample.plans : []))
     }
 
     public var body: some View {
         RenewalCalendar(
-            store: store,
+            store: sample ? sampleStore : .saved,
             referenceDay: sample ? Sample.day(2026, 12, 29) : nil,
             initialMonth: sample ? Sample.day(2027, 1, 1) : nil
         )
+        .id(sample)
         .fontDesign(.rounded)
         .tint(.calendarInk)
     }
@@ -47,13 +47,14 @@ private enum Sample {
     }
 }
 
-/// The demo describes its own data handling in the summary's privacy destination.
+/// The package describes its own data handling in the summary's privacy destination.
 struct LocalPrivacy: View {
     var body: some View {
         List {
-            Text("Changes stay in memory until you close the demo. Relaunching restores the sample calendar.")
-            Text("The demo does not connect to a bank, process payments or cancel services.")
+            Text("Subscriptions you add are saved in a file on this device. Device backups may include it.")
+            Text("Changes to the sample calendar are not saved.")
+            Text("The calendar does not connect to a bank, process payments or cancel services.")
         }
-        .navigationTitle("Demo privacy")
+        .navigationTitle("Privacy")
     }
 }
