@@ -56,6 +56,8 @@ struct Renewal: Codable, Equatable, Identifiable {
     var kind: RenewalKind
     // Build 8 has only kind. Keep that field intact when adding user-selected icons.
     var iconKey: String?
+    /// Set once another icon is picked for an entry that has a logo.
+    var hidesLogo: Bool?
     var price: Decimal { Decimal(cents) / 100 }
 
     init(id: UUID = UUID(), name: String, cents: Int, start: BillingDay,

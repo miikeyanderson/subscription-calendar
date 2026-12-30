@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 nonisolated enum SubscriptionCategory: String, Codable, CaseIterable, Sendable {
     case music, video, gaming, reading, fitness, cloudStorage, software
@@ -117,11 +117,17 @@ extension Renewal {
 
 /// Deterministic and offline on all supported OS versions.
 struct SubscriptionReview {
+    var logos: [Renewal.ID: UIImage] = [:]
+
     func icon(for name: String) -> SubscriptionCategory {
         SubscriptionMerchant(name).fallback
     }
 
     func icon(for plan: Renewal) -> SubscriptionCategory {
         plan.savedIcon ?? icon(for: plan.name)
+    }
+
+    func logo(for plan: Renewal) -> UIImage? {
+        plan.hidesLogo == true ? nil : logos[plan.id]
     }
 }

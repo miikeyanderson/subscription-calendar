@@ -11,6 +11,7 @@ struct SubscriptionEditor: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum Input { case name, price }
+    private enum IconOption: Hashable { case logo, automatic, category(SubscriptionCategory) }
     @FocusState private var input: Input?
     private var valid: Bool { cents != nil && Renewal.cleanName(name) != nil }
 
@@ -24,6 +25,7 @@ struct SubscriptionEditor: View {
     @State private var name: String
     @State private var iconName: String
     @State private var iconChoice: SubscriptionCategory?
+    @State private var hidesLogo: Bool?
     @State private var amount: String
     @State private var date: Date
     @State private var frequency: RenewalCadence
@@ -44,6 +46,7 @@ struct SubscriptionEditor: View {
         _name = State(initialValue: plan.name)
         _iconName = State(initialValue: plan.name)
         _iconChoice = State(initialValue: plan.savedIcon)
+        _hidesLogo = State(initialValue: plan.hidesLogo)
         _amount = State(initialValue: Self.amount(of: plan))
         _date = State(initialValue: plan.start.date(in: calendar) ?? Date())
         _frequency = State(initialValue: plan.cadence)
@@ -55,26 +58,45 @@ struct SubscriptionEditor: View {
     private var merchant: SubscriptionMerchant { SubscriptionMerchant(name) }
     private var icon: SubscriptionCategory { iconChoice ?? review.icon(for: name) }
 
+    private var savedLogo: UIImage? { review.logos[opened.id] }
+    private var logo: UIImage? { hidesLogo == true ? nil : savedLogo }
+
+    private var iconOption: Binding<IconOption> {
+        Binding {
+            logo == nil ? iconChoice.map(IconOption.category) ?? .automatic : .logo
+        } set: { option in
+            if savedLogo != nil { hidesLogo = option == .logo ? nil : true }
+            switch option {
+            case .logo: break
+            case .automatic: iconChoice = nil
+            case .category(let category): iconChoice = category
+            }
+        }
+    }
+
     @ViewBuilder
     private var iconPicker: some View {
         Menu {
-            Picker("Icon", selection: $iconChoice) {
-                Label("Automatic", systemImage: "sparkles").tag(SubscriptionCategory?.none)
+            Picker("Icon", selection: iconOption) {
+                if savedLogo != nil {
+                    Label("Brand logo", systemImage: "photo").tag(IconOption.logo)
+                }
+                Label("Automatic", systemImage: "sparkles").tag(IconOption.automatic)
                 ForEach(SubscriptionCategory.allCases, id: \.self) { category in
                     Label(category.label, systemImage: category.symbol ?? "textformat")
-                        .tag(Optional(category))
+                        .tag(IconOption.category(category))
                 }
             }
             .pickerStyle(.inline)
         } label: {
             HStack(spacing: 6) {
-                if iconName.isEmpty && iconChoice == nil {
+                if iconName.isEmpty && iconChoice == nil && logo == nil {
                     Image(systemName: "square.grid.2x2.fill")
                         .font(.title2)
                         .frame(width: 48, height: 48)
                         .background(Color.calendarMenu, in: .rect(cornerRadius: 15))
                 } else {
-                    SubscriptionIcon(name: iconName, size: 48, category: iconChoice ?? review.icon(for: iconName))
+                    SubscriptionIcon(name: iconName, size: 48, category: iconChoice ?? review.icon(for: iconName), logo: logo)
                 }
                 Image(systemName: "chevron.down")
                     .font(.footnote.bold())
@@ -84,7 +106,7 @@ struct SubscriptionEditor: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Subscription icon")
-        .accessibilityValue(icon.label)
+        .accessibilityValue(logo == nil ? icon.label : "Brand logo")
         .accessibilityIdentifier("subscriptions.icon")
     }
 
@@ -272,6 +294,7 @@ struct SubscriptionEditor: View {
         name = latest.name
         iconName = latest.name
         iconChoice = latest.savedIcon
+        hidesLogo = latest.hidesLogo
         amount = Self.amount(of: latest)
         date = latest.start.date(in: calendar) ?? Date()
         frequency = latest.cadence
@@ -286,6 +309,7 @@ struct SubscriptionEditor: View {
                 var updated = Renewal(id: opened.id, name: clean, cents: cents, start: BillingDay(date, in: calendar),
                                       cadence: frequency, kind: icon.renewalKind)
                 updated.iconKey = iconChoice?.rawValue ?? "automatic"
+                updated.hidesLogo = hidesLogo
                 if editing { try store.edit(opened, to: updated) } else { try store.add(updated) }
                 onFinished(!editing || updated.start != opened.start ? date : nil)
             }

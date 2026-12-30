@@ -177,7 +177,7 @@ struct SharedDayCard: View {
                 let plan = item.renewal
                 Button { edit(plan) } label: {
                     HStack(spacing: 12) {
-                        SubscriptionIcon(name: plan.name, size: 30, category: review.icon(for: plan))
+                        SubscriptionIcon(name: plan.name, size: 30, category: review.icon(for: plan), logo: review.logo(for: plan))
                         let layout = typeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 1)) : AnyLayout(HStackLayout())
                         layout {

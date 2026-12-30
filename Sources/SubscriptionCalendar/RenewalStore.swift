@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Holds the plans in memory, and in a JSON file when created with one.
 @MainActor @Observable
@@ -13,6 +14,7 @@ final class RenewalStore {
 
     private(set) var plans: [Renewal]
     private(set) var unavailable = false
+    private(set) var logos: [Renewal.ID: UIImage] = [:]
     private let file: URL?
 
     init(plans: [Renewal]) {
@@ -28,6 +30,7 @@ final class RenewalStore {
 
     func reload() {
         guard let file else { return }
+        logos = Self.readLogos(beside: file)
         do {
             plans = try Self.read(file)
             unavailable = false
@@ -66,6 +69,16 @@ final class RenewalStore {
             try JSONEncoder().encode(updated).write(to: file, options: .atomic)
         }
         plans = updated
+    }
+
+    /// Brand images are added by hand as `logos/<entry id>.png`, and never downloaded.
+    private static func readLogos(beside file: URL) -> [Renewal.ID: UIImage] {
+        let folder = file.deletingLastPathComponent().appending(path: "logos")
+        let images = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return images.reduce(into: [:]) { logos, image in
+            guard let id = UUID(uuidString: image.deletingPathExtension().lastPathComponent) else { return }
+            logos[id] = UIImage(contentsOfFile: image.path)
+        }
     }
 
     private static func read(_ file: URL) throws -> [Renewal] {

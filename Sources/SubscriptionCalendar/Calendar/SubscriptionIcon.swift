@@ -5,11 +5,13 @@ struct SubscriptionIcon: View {
     private let merchant: SubscriptionMerchant
     private let size: CGFloat
     private let category: SubscriptionCategory
+    private let logo: UIImage?
 
-    init(name: String, size: CGFloat, category: SubscriptionCategory = .unknown) {
+    init(name: String, size: CGFloat, category: SubscriptionCategory = .unknown, logo: UIImage? = nil) {
         merchant = SubscriptionMerchant(name)
         self.size = size
         self.category = category
+        self.logo = logo
     }
 
     private var key: String { merchant.name }
@@ -31,7 +33,13 @@ struct SubscriptionIcon: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
         shape.fill(background)
             .overlay {
-                if let symbol = category.symbol {
+                if let logo {
+                    Image(uiImage: logo)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(shape)
+                } else if let symbol = category.symbol {
                     Image(systemName: symbol)
                         .font(.system(size: size * 0.46, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)

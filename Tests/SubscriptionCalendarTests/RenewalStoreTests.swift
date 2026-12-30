@@ -1,6 +1,7 @@
 import Foundation
 @testable import SubscriptionCalendar
 import Testing
+import UIKit
 
 @MainActor
 final class RenewalStoreTests {
@@ -142,5 +143,30 @@ final class RenewalStoreTests {
         store.reload()
         #expect(store.plans.count == 2)
         #expect(!store.unavailable)
+    }
+
+    @Test func logoComesFromTheImageNamedForTheEntry() throws {
+        let branded = plan("Music lessons")
+        let plain = plan("Film club")
+        try write(JSONEncoder().encode([branded, plain]))
+        let logos = folder.appending(path: "logos")
+        try FileManager.default.createDirectory(at: logos, withIntermediateDirectories: true)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { $0.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
+        try image.write(to: logos.appending(path: "\(branded.id).png"))
+        try Data("not an image".utf8).write(to: logos.appending(path: "\(plain.id).png"))
+        try image.write(to: logos.appending(path: "notes.png"))
+
+        let store = RenewalStore(file: file)
+        #expect(Array(store.logos.keys) == [branded.id])
+        let review = SubscriptionReview(logos: store.logos)
+        #expect(review.logo(for: branded) != nil)
+        #expect(review.logo(for: plain) == nil)
+
+        var symbol = branded
+        symbol.hidesLogo = true
+        try store.edit(branded, to: symbol)
+        let reopened = try #require(RenewalStore(file: file).plans.first)
+        #expect(review.logo(for: reopened) == nil)
+        #expect(review.icon(for: reopened) == .music)
     }
 }

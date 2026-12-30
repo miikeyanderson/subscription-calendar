@@ -181,7 +181,7 @@ struct SubscriptionRowLabel: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            SubscriptionIcon(name: plan.name, size: 32, category: review.icon(for: plan))
+            SubscriptionIcon(name: plan.name, size: 32, category: review.icon(for: plan), logo: review.logo(for: plan))
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
             layout {

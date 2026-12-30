@@ -73,6 +73,7 @@ struct CategoryBreakdown: View {
 
 struct MonthDetail: View {
     let page: RenewalMonth
+    let review: SubscriptionReview
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -113,7 +114,7 @@ struct MonthDetail: View {
                             SubscriptionRowLabel(
                                 plan: event.renewal,
                                 detail: page.format(event.date, .dateTime.weekday(.abbreviated).month(.abbreviated).day()),
-                                review: SubscriptionReview()
+                                review: review
                             )
                             .frame(minHeight: 54)
                             .accessibilityElement(children: .combine)

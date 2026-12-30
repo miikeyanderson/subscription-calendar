@@ -281,7 +281,7 @@ struct SubscriptionCalendarView: View {
 
     private func sticker(plan: Renewal, day: Int, count: Int, earlier: Bool, today: Bool) -> some View {
         let strong = contrast == .increased
-        return SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan))
+        return SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan), logo: review.logo(for: plan))
             .rotationEffect(SubscriptionIcon.tilt(for: plan.name))
             .shadow(color: .black.opacity(0.13), radius: 2.5, y: 2)
             .offset(x: -1.5, y: -2.4)

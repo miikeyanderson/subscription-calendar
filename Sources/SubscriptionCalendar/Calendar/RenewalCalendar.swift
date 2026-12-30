@@ -10,7 +10,7 @@ struct RenewalCalendar: View {
         _focus = State(initialValue: initialMonth)
     }
 
-    private let review = SubscriptionReview()
+    private var review: SubscriptionReview { SubscriptionReview(logos: store.logos) }
 
     @Environment(\.timeZone) private var zone
     @Environment(\.locale) private var locale
@@ -60,7 +60,7 @@ struct RenewalCalendar: View {
                             editor(renewal ?? draft(date), pushed: true)
                         }
                     case .summary:
-                        MonthDetail(page: page)
+                        MonthDetail(page: page, review: review)
                     }
                 }
                 .presentationDetents(detents(for: item))

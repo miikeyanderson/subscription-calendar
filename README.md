@@ -33,7 +33,7 @@ struct CalendarScreen: View {
 }
 ```
 
-`SubscriptionCalendar()` starts today and saves entries to `SubscriptionCalendar/plans.json` in the app’s Application Support folder. Every calendar in the app shares that file. If the file can’t be read, the calendar says so and leaves it unchanged. Use `SubscriptionCalendar(sampleData: true)` for the in-memory sample. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. A checkmark means a date has passed. The calendar cannot confirm a payment or cancel a subscription.
+`SubscriptionCalendar()` starts today and saves entries to `SubscriptionCalendar/plans.json` in the app’s Application Support folder. Every calendar in the app shares that file. If the file can’t be read, the calendar says so and leaves it unchanged. To show a brand’s logo on an entry, put a square PNG named after the entry’s `id` in a `logos` folder beside that file. The app reads it at launch and never downloads one. Use `SubscriptionCalendar(sampleData: true)` for the in-memory sample. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. A checkmark means a date has passed. The calendar cannot confirm a payment or cancel a subscription.
 
 ## Contribute to the app calendar
 
