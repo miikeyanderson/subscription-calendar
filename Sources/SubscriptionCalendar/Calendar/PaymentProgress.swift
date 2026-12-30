@@ -14,8 +14,7 @@ struct PaymentProgress: View {
             }
             amount(month.paidCents, "paid so far", alignment: .trailing)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(20)
         .calendarSurface()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Payments")
@@ -45,7 +44,7 @@ private struct PaidRing: View {
             .overlay {
                 Circle()
                     .trim(from: 0, to: share)
-                    .stroke(Color.calendarHeading, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .stroke(Color.calendarHeading, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(8.5)
                     .opacity(share > 0 ? 1 : 0)
