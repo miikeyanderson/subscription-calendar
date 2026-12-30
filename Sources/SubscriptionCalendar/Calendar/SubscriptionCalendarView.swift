@@ -212,12 +212,12 @@ struct SubscriptionCalendarView: View {
     private func monthTitle(_ page: RenewalMonth, width: Date.FormatStyle.Symbol.Month) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(page.first, format: dateStyle(page).month(width))
-                .fontSemibold(size: 19)
+                .fontSemibold(size: 26)
                 .tracking(-0.3)
             Text(page.first, format: dateStyle(page).year())
-                .fontMedium(size: 19)
+                .fontMedium(size: 26)
                 .tracking(-0.5)
-                .foregroundStyle(Color.calendarMuted)
+                .foregroundStyle(Color.calendarDate)
         }
     }
 
