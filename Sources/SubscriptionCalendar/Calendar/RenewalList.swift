@@ -40,6 +40,7 @@ struct RenewalList: View {
                 Text(month.past ? "Scheduled" : "Upcoming")
                     .fontSemibold(size: 20)
                     .tracking(-0.35)
+                    .foregroundStyle(Color.calendarHeading)
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if rows.count > 1 { sortMenu }
