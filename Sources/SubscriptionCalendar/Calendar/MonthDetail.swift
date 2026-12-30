@@ -9,12 +9,6 @@ extension RenewalMonth {
 
     var period: String { format(first, .dateTime.month(.wide).year()) }
 
-    var amountLabel: String {
-        let month = format(first, .dateTime.month(.wide))
-        if current { return "Remaining in \(month)" }
-        return past ? "Scheduled in \(month)" : "Due in \(month)"
-    }
-
     var fullAmount: Int { events.reduce(0) { $0 + $1.renewal.cents } }
 
     var groups: [Group] {

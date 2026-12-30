@@ -22,7 +22,11 @@ final class CalendarDemoTests: XCTestCase {
         app.launch()
         XCTAssertTrue(month.waitForExistence(timeout: 8))
         XCTAssertEqual(month.label, "January 2027")
-        XCTAssertEqual(total.value as? String, "$110.47")
+        assertPayments(left: "$110.47")
+    }
+
+    private func assertPayments(left: String, paid: String = "$0.00", line: UInt = #line) {
+        XCTAssertEqual(total.value as? String, "\(left) left to pay, \(paid) paid so far", line: line)
     }
 
     private func capture(_ title: String) {
@@ -125,6 +129,25 @@ final class CalendarDemoTests: XCTestCase {
         XCTAssertTrue(month.wait(for: \.label, toEqual: "December 2026", timeout: 5))
     }
 
+    func testPaidSoFarThisMonth() {
+        launch()
+        capture("Nothing paid yet")
+        month.tap()
+        XCTAssertTrue(month.wait(for: \.label, toEqual: "December 2026", timeout: 5))
+        assertPayments(left: "$0.00", paid: "$110.47")
+        button("day.30").tap()
+        let name = app.textFields["subscriptions.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Rent")
+        app.textFields["subscriptions.price"].tap()
+        app.textFields["subscriptions.price"].typeText("250")
+        button("save").tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        assertPayments(left: "$250.00", paid: "$110.47")
+        capture("Partly paid")
+    }
+
     func testAddAndRemove() {
         launch()
         button("day.15").tap()
@@ -138,7 +161,7 @@ final class CalendarDemoTests: XCTestCase {
         price.typeText("10")
         button("save").tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(total.value as? String, "$120.47")
+        assertPayments(left: "$120.47")
         button("day.15").tap()
         button("schedule").tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -148,7 +171,7 @@ final class CalendarDemoTests: XCTestCase {
         remove.tap()
         app.alerts.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(total.value as? String, "$110.47")
+        assertPayments(left: "$110.47")
     }
 
     func testRepeatsEveryThreeMonths() {
@@ -165,7 +188,7 @@ final class CalendarDemoTests: XCTestCase {
         capture("Every 3 months")
         button("save").tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(total.value as? String, "$120.47")
+        assertPayments(left: "$120.47")
         button("day.15").tap()
         XCTAssertTrue(button("schedule").waitForExistence(timeout: 5))
         XCTAssertTrue(button("schedule").label.contains("Every 3 months"))
@@ -173,7 +196,7 @@ final class CalendarDemoTests: XCTestCase {
         for (title, amount) in [("February", "$110.47"), ("March", "$110.47"), ("April", "$120.47")] {
             button("next").tap()
             XCTAssertTrue(month.wait(for: \.label, toEqual: "\(title) 2027", timeout: 5))
-            XCTAssertEqual(total.value as? String, amount)
+            assertPayments(left: amount)
         }
     }
 

@@ -151,6 +151,10 @@ struct RenewalMonth {
     var current: Bool { interval.start <= today && today < interval.end }
     var past: Bool { interval.end <= today }
     var cents: Int { outstanding.reduce(0) { $0 + $1.renewal.cents } }
+    var leftCents: Int { past ? 0 : cents }
+    /// The app sees no payments, so every date before today counts as paid.
+    var paidCents: Int { fullAmount - leftCents }
+    var paidShare: Double { fullAmount == 0 ? 0 : Double(paidCents) / Double(fullAmount) }
     var defaultStart: Date { current ? today : first }
 
     init(date: Date, today: Date, calendar: Calendar, plans: [Renewal]) {

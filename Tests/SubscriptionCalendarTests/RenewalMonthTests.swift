@@ -82,6 +82,18 @@ struct RenewalMonthTests {
         #expect(page.grouped[today]?.count == 2)
     }
 
+    @Test func paidSoFarCountsDatesBeforeToday() {
+        let today = date(2027, 2, 12)
+        let items = [plan(date(2027, 1, 5), cents: 1000), plan(date(2027, 1, 12), cents: 3000)]
+        let pages = [1, 2, 3].map { month in
+            RenewalMonth(date: date(2027, month, 1), today: today, calendar: calendar, plans: items)
+        }
+        #expect(pages.map(\.leftCents) == [0, 3000, 4000])
+        #expect(pages.map(\.paidCents) == [4000, 1000, 0])
+        #expect(pages.map(\.paidShare) == [1, 0.25, 0])
+        #expect(RenewalMonth(date: today, today: today, calendar: calendar, plans: []).paidShare == 0)
+    }
+
     @Test func emptySixWeekMonth() {
         let now = date(2027, 8, 1)
         let page = RenewalMonth(date: now, today: now, calendar: calendar, plans: [])

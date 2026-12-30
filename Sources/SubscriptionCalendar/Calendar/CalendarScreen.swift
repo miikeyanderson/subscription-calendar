@@ -116,34 +116,15 @@ struct CalendarScreen: View {
     }
 
     private func heading(compact: Bool) -> some View {
-        VStack(spacing: compact ? 22 : 40) {
-            VStack(spacing: 4) {
-                CalendarTotal(amount: Decimal(month.cents) / 100)
-                    .frame(height: 60)
-                    .offset(y: 1.15)
-                Text(month.caption)
-                    .fontRegular(size: 15)
-                    .tracking(-0.02)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color.calendarDetail)
-                    .frame(minHeight: 20)
-                    .id(month.caption)
-                    .transition(.asymmetric(
-                        insertion: .opacity.animation(.easeIn(duration: 0.14).delay(0.14)),
-                        removal: .opacity.animation(.easeOut(duration: 0.14))
-                    ))
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onSummary)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(month.caption))
-            .accessibilityValue(Text(Decimal(month.cents) / 100, format: .currency(code: "USD")))
-            .accessibilityIdentifier("subscriptions.total")
-            .accessibilityHint("View the full month and category totals")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, onSummary)
-            .padding(.top, compact ? 9 : 19)
+        VStack(spacing: compact ? 16 : 28) {
+            PaymentProgress(month: month)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onSummary)
+                .accessibilityIdentifier("subscriptions.total")
+                .accessibilityHint("View the full month and category totals")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, onSummary)
+                .padding(.top, compact ? 4 : 10)
 
             SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
                                      onMonthChange: onSelect) { date in
@@ -169,47 +150,5 @@ struct CalendarScreen: View {
                 .padding(.bottom, -screen.height)
         }
         .environment(\.colorScheme, .dark)
-    }
-}
-
-extension RenewalMonth {
-    var caption: String {
-        if current { return "Remaining this month" }
-        let name = first.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).month(.wide))
-        return past ? "Scheduled in \(name)" : "Due in \(name)"
-    }
-}
-
-/// Roll only the changing places. The currency mark, separator and any
-/// unchanged digits remain crisp while their neighbors move.
-private struct CalendarTotal: View {
-    let amount: Decimal
-    @Environment(\.locale) private var locale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let formatted = amount.formatted(.currency(code: "USD").locale(locale))
-        let characters = Array(formatted)
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: -1.15) {
-                ForEach(characters.indices, id: \.self) { index in
-                    let character = String(characters[index])
-                    ZStack {
-                        Text(verbatim: character)
-                            .id(character)
-                            .transition(reduceMotion ? .opacity : .push(from: .bottom))
-                    }
-                    .animation(reduceMotion ? .easeInOut(duration: 0.12)
-                               : .easeInOut(duration: 0.26).delay(Double(min(index, 6)) * 0.021),
-                               value: character)
-                }
-            }
-            .fixedSize()
-            .clipped()
-            Text(verbatim: formatted)
-                .minimumScaleFactor(0.30)
-        }
-        .font(.system(size: 49, weight: .semibold, design: .rounded))
-        .lineLimit(1)
     }
 }
