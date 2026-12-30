@@ -22,7 +22,7 @@ struct RenewalList: View {
     let edit: (Renewal) -> Void
     let add: () -> Void
 
-    @State private var clippedEdges: Edge.Set = []
+    @State private var scrolled = false
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -53,22 +53,14 @@ struct RenewalList: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollIndicators(.hidden)
-                .onScrollGeometryChange(for: Edge.Set.self) { geometry in
-                    var edges: Edge.Set = []
-                    if geometry.visibleRect.minY > 1 { edges.insert(.top) }
-                    if geometry.contentSize.height - geometry.visibleRect.maxY > 1 { edges.insert(.bottom) }
-                    return edges
-                } action: { _, edges in
-                    clippedEdges = edges
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.visibleRect.minY > 1
+                } action: { _, scrolled in
+                    self.scrolled = scrolled
                 }
                 .overlay(alignment: .top) {
-                    if contrast != .increased && clippedEdges.contains(.top) { listFade(at: .top) }
+                    if contrast != .increased && scrolled { listFade }
                 }
-                .overlay(alignment: .bottom) {
-                    if contrast != .increased && clippedEdges.contains(.bottom) { listFade(at: .bottom) }
-                }
-                .clipped()
-                .padding(.bottom, -7)
                 .id(month.first)
                 .transition(.opacity)
                 .accessibilityIdentifier("subscriptions.upcoming")
@@ -80,13 +72,12 @@ struct RenewalList: View {
         .animation(.easeInOut(duration: reduceMotion ? 0.12 : 0.26), value: month.first)
     }
 
-    private func listFade(at edge: Edge) -> some View {
+    private var listFade: some View {
         Rectangle()
             .fill(.ultraThinMaterial)
             .overlay(Color.calendarCanvas.opacity(0.75))
-            .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+            .mask(LinearGradient(colors: [.clear, .black], startPoint: .bottom, endPoint: .top))
             .frame(height: 14)
-            .rotationEffect(.degrees(edge == .top ? 180 : 0))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

@@ -36,13 +36,19 @@ final class CalendarDemoTests: XCTestCase {
 
     /// The margin beside an element shows the surface behind it.
     private func marginBrightness(beside element: XCUIElement) -> CGFloat {
+        peakBrightness(in: CGRect(x: 2, y: element.frame.midY, width: 1, height: 1))
+    }
+
+    private func peakBrightness(in area: CGRect) -> CGFloat {
         let screen = app.screenshot().image.cgImage!
         let scale = CGFloat(screen.width) / app.frame.width
-        let pixel = screen.cropping(to: CGRect(x: 2 * scale, y: element.frame.midY * scale, width: 1, height: 1))!
-        let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
-                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
-        context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return CGFloat(context.data!.load(as: UInt8.self)) / 255
+        let crop = screen.cropping(to: area.applying(CGAffineTransform(scaleX: scale, y: scale)))!
+        let context = CGContext(data: nil, width: crop.width, height: crop.height, bitsPerComponent: 8,
+                                bytesPerRow: crop.width, space: CGColorSpaceCreateDeviceGray(),
+                                bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+        let pixels = UnsafeRawBufferPointer(start: context.data!, count: crop.width * crop.height)
+        return CGFloat(pixels.max()!) / 255
     }
 
     func testLightCalendarAboveDarkList() {
@@ -62,6 +68,21 @@ final class CalendarDemoTests: XCTestCase {
         capture("Dark")
         XCTAssertLessThan(marginBrightness(beside: month), 0.15)
         XCTAssertLessThan(marginBrightness(beside: button("renewal")), 0.15)
+    }
+
+    func testListReachesScreenBottom() {
+        launch()
+        let list = app.scrollViews["subscriptions.upcoming"].firstMatch
+        XCTAssertTrue(list.exists)
+        capture("List start")
+        // Row text shows beside the home indicator, which covers the middle of the last 34 points.
+        let bottom = app.frame.maxY - 34
+        XCTAssertGreaterThan(peakBrightness(in: CGRect(x: 60, y: bottom, width: 65, height: 34)), 0.5)
+        list.swipeUp()
+        list.swipeUp()
+        capture("List end")
+        let rows = app.buttons.matching(identifier: "subscriptions.renewal")
+        XCTAssertLessThanOrEqual(rows.element(boundBy: rows.count - 1).frame.maxY, bottom)
     }
 
     func testCalendarAndEditor() {
