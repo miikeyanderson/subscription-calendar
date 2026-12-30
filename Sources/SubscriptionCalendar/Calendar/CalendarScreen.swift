@@ -26,19 +26,19 @@ struct CalendarScreen: View {
             let compact = room < 750
 
             VStack(spacing: 0) {
-                navigation
+                navigation(screen: geometry.size)
                 if pinned {
                     heading(compact: compact)
                         .padding(.horizontal, inset)
                         .zIndex(1)
-                    renewals(pinned: true)
+                    renewals(pinned: true, screen: geometry.size)
                         .padding(.horizontal, inset + 1)
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
                             heading(compact: true)
                                 .zIndex(1)
-                            renewals(pinned: false)
+                            renewals(pinned: false, screen: geometry.size)
                                 .padding(.horizontal, 1)
                         }
                         .padding(.horizontal, inset)
@@ -79,7 +79,7 @@ struct CalendarScreen: View {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { sharedDate = date }
     }
 
-    private var navigation: some View {
+    private func navigation(screen: CGSize) -> some View {
         ZStack {
             Text("Subscriptions")
                 .fontSemibold(size: 20)
@@ -106,7 +106,12 @@ struct CalendarScreen: View {
             .padding(.horizontal, 10)
         }
         .frame(minHeight: 48)
-        .background(Color.calendarCanvas)
+        .background {
+            // The dark list is wider than the column. Cover all of it when it scrolls under the title.
+            Color.calendarCanvas
+                .ignoresSafeArea(edges: .top)
+                .padding(.horizontal, -screen.width)
+        }
         .zIndex(2)
     }
 
@@ -151,10 +156,19 @@ struct CalendarScreen: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func renewals(pinned: Bool) -> some View {
+    /// The list is always dark. In light appearance the calendar stays light above it.
+    private func renewals(pinned: Bool, screen: CGSize) -> some View {
         RenewalList(month: month, review: review, sort: $sort, pinned: pinned, edit: onEdit) {
             onAdd(month.current ? month.today : month.first)
         }
+        .padding(.top, 8)
+        .background {
+            // Reach the screen edges from the centered column, and stay dark when the list bounces.
+            Color.calendarCanvas
+                .padding(.horizontal, -screen.width)
+                .padding(.bottom, -screen.height)
+        }
+        .environment(\.colorScheme, .dark)
     }
 }
 

@@ -34,6 +34,36 @@ final class CalendarDemoTests: XCTestCase {
         add(attachment)
     }
 
+    /// The margin beside an element shows the surface behind it.
+    private func marginBrightness(beside element: XCUIElement) -> CGFloat {
+        let screen = app.screenshot().image.cgImage!
+        let scale = CGFloat(screen.width) / app.frame.width
+        let pixel = screen.cropping(to: CGRect(x: 2 * scale, y: element.frame.midY * scale, width: 1, height: 1))!
+        let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+        context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return CGFloat(context.data!.load(as: UInt8.self)) / 255
+    }
+
+    func testLightCalendarAboveDarkList() {
+        let device = XCUIDevice.shared
+        let appearance = device.appearance
+        addTeardownBlock { @MainActor in XCUIDevice.shared.appearance = appearance }
+        device.appearance = .light
+        launch()
+        capture("Split")
+        XCTAssertGreaterThan(marginBrightness(beside: month), 0.9)
+        XCTAssertLessThan(marginBrightness(beside: button("renewal")), 0.15)
+        device.appearance = .dark
+        // The simulator redraws a moment after the setting changes.
+        for _ in 0..<20 where marginBrightness(beside: month) > 0.5 {
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        capture("Dark")
+        XCTAssertLessThan(marginBrightness(beside: month), 0.15)
+        XCTAssertLessThan(marginBrightness(beside: button("renewal")), 0.15)
+    }
+
     func testCalendarAndEditor() {
         launch()
         capture("Calendar")
