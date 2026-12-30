@@ -40,6 +40,7 @@ nonisolated extension Color {
     })
     static let calendarCheck = Color(red: 0, green: 0.67, blue: 0.48)
     static let calendarHeading = Color(red: 0, green: 149 / 255, blue: 1)
+    static let calendarDate = Color(red: 230 / 255, green: 50 / 255, blue: 35 / 255)
 
     // Only used for custom services without an illustrated mark.
     static let iconColors: [Color] = [

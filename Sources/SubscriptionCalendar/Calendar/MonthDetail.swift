@@ -107,7 +107,7 @@ struct MonthDetail: View {
                             if event.id != page.events.first?.id { Divider().padding(.leading, 43) }
                             SubscriptionRowLabel(
                                 plan: event.renewal,
-                                detail: page.format(event.date, .dateTime.weekday(.abbreviated).month(.abbreviated).day()),
+                                date: page.format(event.date, .dateTime.weekday(.abbreviated).month(.abbreviated).day()),
                                 review: review
                             )
                             .frame(minHeight: 54)

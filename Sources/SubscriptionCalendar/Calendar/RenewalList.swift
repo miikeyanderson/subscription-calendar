@@ -127,7 +127,7 @@ struct RenewalList: View {
                 .accessibilityIdentifier("subscriptions.addEmpty")
             }
             ForEach(rows) { item in
-                SubscriptionRow(plan: item.renewal, detail: dateDescription(item.date), review: review) {
+                SubscriptionRow(plan: item.renewal, date: dateDescription(item.date), review: review) {
                     edit(item.renewal)
                 }
             }
@@ -148,13 +148,13 @@ struct RenewalList: View {
 
 struct SubscriptionRow: View {
     let plan: Renewal
-    let detail: String
+    let date: String
     let review: SubscriptionReview
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            SubscriptionRowLabel(plan: plan, detail: detail, review: review)
+            SubscriptionRowLabel(plan: plan, date: date, review: review)
                 .frame(minHeight: 47)
                 .contentShape(Rectangle())
         }
@@ -167,7 +167,8 @@ struct SubscriptionRow: View {
 
 struct SubscriptionRowLabel: View {
     let plan: Renewal
-    let detail: String
+    var date: String?
+    var detail: String?
     let review: SubscriptionReview
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -178,15 +179,23 @@ struct SubscriptionRowLabel: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
             layout {
                 VStack(alignment: .leading, spacing: 2) {
+                    if let date {
+                        Text(date)
+                            .fontSemibold(size: 12)
+                            .tracking(-0.05)
+                            .foregroundStyle(Color.calendarDate)
+                    }
                     Text(plan.name)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .fontSemibold(size: 15)
                         .tracking(-0.15)
-                    Text(detail)
-                        .fontRegular(size: 12)
-                        .tracking(-0.05)
-                        .foregroundStyle(Color.calendarDetail)
+                    if let detail {
+                        Text(detail)
+                            .fontRegular(size: 12)
+                            .tracking(-0.05)
+                            .foregroundStyle(Color.calendarDetail)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(plan.price, format: .currency(code: "USD"))
