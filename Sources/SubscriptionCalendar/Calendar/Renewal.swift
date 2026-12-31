@@ -134,6 +134,10 @@ struct RenewalOccurrence: Identifiable {
     var id: Key { Key(renewal: renewal.id, date: date) }
 }
 
+enum RenewalTiming {
+    case paid, thisWeek, later
+}
+
 struct RenewalMonth {
     let calendar: Calendar
     let today: Date
@@ -175,6 +179,11 @@ struct RenewalMonth {
         events = all
         grouped = Dictionary(grouping: all, by: \.date)
         outstanding = bounds.contains(now) && now < bounds.end ? all.filter { $0.date >= now } : all
+    }
+
+    func timing(of date: Date) -> RenewalTiming {
+        if date < today { return .paid }
+        return calendar.isDate(date, equalTo: today, toGranularity: .weekOfYear) ? .thisWeek : .later
     }
 
     func format(_ date: Date, _ style: Date.FormatStyle) -> String {

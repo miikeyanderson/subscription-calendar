@@ -47,7 +47,7 @@ struct CalendarScreen: View {
             .safeAreaInset(edge: .bottom, spacing: 12) {
                 HStack(spacing: 12) {
                     Spacer(minLength: 0)
-                    SortMenu(sort: $sort).disabled(month.outstanding.count < 2)
+                    SortMenu(sort: $sort).disabled(month.events.count < 2)
                     addButton
                 }
                 .foregroundStyle(.primary)

@@ -94,6 +94,26 @@ struct RenewalMonthTests {
         #expect(RenewalMonth(date: today, today: today, calendar: calendar, plans: []).paidShare == 0)
     }
 
+    @Test func timingFollowsTheMondayWeek() {
+        let page = RenewalMonth(date: date(2027, 1, 1), today: date(2026, 12, 30), calendar: calendar, plans: [])
+        #expect(page.timing(of: date(2026, 12, 29)) == .paid)
+        #expect(page.timing(of: date(2026, 12, 30)) == .thisWeek)
+        #expect(page.timing(of: date(2027, 1, 3)) == .thisWeek)
+        #expect(page.timing(of: date(2027, 1, 4)) == .later)
+    }
+
+    @Test func paidRenewalsFollowUnpaidOnes() {
+        let items = [5, 12, 20].map { plan(date(2027, 1, $0), cents: $0 * 100) }
+        func listed(_ today: Date, _ order: RenewalOrder) -> [Int] {
+            let page = RenewalMonth(date: date(2027, 1, 1), today: today, calendar: calendar, plans: items)
+            return order.sorted(page).map { calendar.component(.day, from: $0.date) }
+        }
+        #expect(listed(date(2027, 1, 12), .date) == [12, 20, 5])
+        #expect(listed(date(2027, 1, 12), .price) == [20, 12, 5])
+        #expect(listed(date(2027, 2, 1), .date) == [5, 12, 20])
+        #expect(listed(date(2026, 12, 30), .date) == [5, 12, 20])
+    }
+
     @Test func emptySixWeekMonth() {
         let now = date(2027, 8, 1)
         let page = RenewalMonth(date: now, today: now, calendar: calendar, plans: [])

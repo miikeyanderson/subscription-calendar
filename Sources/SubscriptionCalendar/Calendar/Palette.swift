@@ -41,6 +41,14 @@ nonisolated extension Color {
     static let calendarHeading = Color(red: 0, green: 149 / 255, blue: 1)
     static let calendarDate = Color(red: 230 / 255, green: 50 / 255, blue: 35 / 255)
 
+    // The renewal list is always dark, so these have no light value.
+    static let calendarLaterDate = Color(red: 160 / 255, green: 172 / 255, blue: 189 / 255)
+    static let calendarPaid = Color(uiColor: UIColor { traits in
+        traits.accessibilityContrast == .high
+            ? UIColor(red: 138 / 255, green: 147 / 255, blue: 159 / 255, alpha: 1)
+            : UIColor(red: 87 / 255, green: 94 / 255, blue: 102 / 255, alpha: 1)
+    })
+
     // Only used for custom services without an illustrated mark.
     static let iconColors: [Color] = [
         0xC85A4B, 0xD47B4A, 0xC99A3E, 0x5E8C6A, 0x3F8880, 0x4A789C,

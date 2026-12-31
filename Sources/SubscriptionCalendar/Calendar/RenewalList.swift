@@ -5,7 +5,13 @@ enum RenewalOrder: String, CaseIterable {
     case price = "By price"
     case name = "By name"
 
-    func sorted(_ items: [RenewalOccurrence]) -> [RenewalOccurrence] {
+    func sorted(_ month: RenewalMonth) -> [RenewalOccurrence] {
+        let paid = month.events.filter { month.timing(of: $0.date) == .paid }
+        let unpaid = month.events.filter { month.timing(of: $0.date) != .paid }
+        return sorted(unpaid) + sorted(paid)
+    }
+
+    private func sorted(_ items: [RenewalOccurrence]) -> [RenewalOccurrence] {
         switch self {
         case .date: items
         case .price: items.sorted { $0.renewal.price > $1.renewal.price }
@@ -25,7 +31,7 @@ struct RenewalList: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var items: [RenewalOccurrence] {
-        sort.sorted(month.outstanding)
+        sort.sorted(month)
     }
 
     var body: some View {
@@ -60,7 +66,7 @@ struct RenewalList: View {
 
     private func entries(_ rows: [RenewalOccurrence]) -> some View {
         LazyVStack(spacing: 0) {
-            if rows.isEmpty {
+            if month.outstanding.isEmpty {
                 if !month.events.isEmpty {
                     Text("No more renewals this month")
                         .fontRegular(size: 15)
@@ -77,7 +83,8 @@ struct RenewalList: View {
                 .accessibilityIdentifier("subscriptions.addEmpty")
             }
             ForEach(rows) { item in
-                SubscriptionRow(plan: item.renewal, date: dateDescription(item.date), review: review) {
+                SubscriptionRow(plan: item.renewal, date: dateDescription(item.date),
+                                timing: month.timing(of: item.date), review: review) {
                     edit(item.renewal)
                 }
             }
@@ -128,17 +135,19 @@ struct SortMenu: View {
 struct SubscriptionRow: View {
     let plan: Renewal
     let date: String
+    let timing: RenewalTiming
     let review: SubscriptionReview
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            SubscriptionRowLabel(plan: plan, date: date, review: review)
+            SubscriptionRowLabel(plan: plan, date: date, timing: timing, review: review)
                 .frame(minHeight: 47)
                 .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle(pressedScale: 0.985))
         .accessibilityElement(children: .combine)
+        .accessibilityValue(timing == .paid ? "Paid" : "")
         .accessibilityHint("Edit subscription")
         .accessibilityIdentifier("subscriptions.renewal")
     }
@@ -147,6 +156,7 @@ struct SubscriptionRow: View {
 struct SubscriptionRowLabel: View {
     let plan: Renewal
     var date: String?
+    var timing = RenewalTiming.later
     var detail: String?
     let review: SubscriptionReview
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -154,6 +164,7 @@ struct SubscriptionRowLabel: View {
     var body: some View {
         HStack(spacing: 11) {
             SubscriptionIcon(name: plan.name, size: 32, category: review.icon(for: plan), logo: review.logo(for: plan))
+                .opacity(timing == .paid ? 0.3 : 1)
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                 : AnyLayout(HStackLayout(alignment: detail == nil ? .lastTextBaseline : .center))
@@ -163,7 +174,7 @@ struct SubscriptionRowLabel: View {
                         Text(date)
                             .fontSemibold(size: 12)
                             .tracking(-0.05)
-                            .foregroundStyle(Color.calendarDate)
+                            .foregroundStyle(dateColor)
                     }
                     Text(plan.name)
                         .lineLimit(nil)
@@ -186,8 +197,16 @@ struct SubscriptionRowLabel: View {
                     .minimumScaleFactor(0.6)
             }
         }
-        .foregroundStyle(Color.calendarInk)
+        .foregroundStyle(timing == .paid ? Color.calendarPaid : .calendarInk)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 4)
+    }
+
+    private var dateColor: Color {
+        switch timing {
+        case .paid: .calendarPaid
+        case .thisWeek: .calendarDate
+        case .later: .calendarLaterDate
+        }
     }
 }
