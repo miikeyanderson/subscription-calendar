@@ -89,7 +89,6 @@ struct CalendarScreen: View {
 
     private func navigation(screen: CGSize) -> some View {
         MonthHeader(month: month, onMonthChange: onSelect)
-            .padding(.bottom, 8)
             .background {
                 // The dark list is wider than the column. Cover all of it when it scrolls under the title.
                 Color.calendarPaper
@@ -114,7 +113,7 @@ struct CalendarScreen: View {
     }
 
     private func heading(screen: CGSize) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 6) {
             PaymentProgress(month: month)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onSummary)
@@ -130,7 +129,6 @@ struct CalendarScreen: View {
                 else { onDay(date) }
             }
         }
-        .padding(.top, 8)
         .padding(.bottom, 6)
         .background {
             // Reach the screen edges from the centered column, and stay light when the page bounces.
