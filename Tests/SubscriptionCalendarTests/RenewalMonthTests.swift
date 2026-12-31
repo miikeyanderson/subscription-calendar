@@ -94,6 +94,18 @@ struct RenewalMonthTests {
         #expect(totals(2027, 2).first == Decimal(10424) / 100)
     }
 
+    @Test func neighboringDaysKeepTheirSubscriptions() {
+        let items = [plan(date(2026, 12, 1), cents: 499), plan(date(2026, 12, 31), cents: 1000)]
+        let december = RenewalMonth(date: date(2026, 12, 1), today: date(2026, 12, 30), calendar: calendar, plans: items)
+        let january = RenewalMonth(date: date(2027, 1, 1), today: date(2026, 12, 30), calendar: calendar, plans: items)
+        #expect(december.grouped[date(2027, 1, 1)]?.count == 1)
+        #expect(december.total(on: date(2027, 1, 1)) == Decimal(499) / 100)
+        #expect(january.grouped[date(2026, 12, 31)]?.count == 1)
+        #expect(december.events.map(\.date) == [date(2026, 12, 1), date(2026, 12, 31)])
+        #expect(december.leftCents == 1000)
+        #expect(december.paidCents == 499)
+    }
+
     @Test func paidSoFarCountsDatesBeforeToday() {
         let today = date(2027, 2, 12)
         let items = [plan(date(2027, 1, 5), cents: 1000), plan(date(2027, 1, 12), cents: 3000)]

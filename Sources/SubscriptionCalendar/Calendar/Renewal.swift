@@ -144,13 +144,12 @@ struct RenewalMonth {
     let interval: DateInterval
     let dates: [Date]
     let events: [RenewalOccurrence]
+    /// Unlike `events`, this includes the neighboring months, whose days complete the first and last week.
     let grouped: [Date: [RenewalOccurrence]]
     let outstanding: [RenewalOccurrence]
-    /// Unlike `grouped`, this includes the neighboring months, whose days complete the first and last week.
-    private let centsByDate: [Date: Int]
 
     func total(ofWeek row: Int) -> Decimal {
-        Decimal(dates[row * 7..<row * 7 + 7].reduce(0) { $0 + centsByDate[$1, default: 0] }) / 100
+        dates[row * 7..<row * 7 + 7].reduce(0) { $0 + total(on: $1) }
     }
 
     func total(on date: Date) -> Decimal {
@@ -189,9 +188,8 @@ struct RenewalMonth {
             let month = calendar.date(byAdding: .month, value: offset, to: bounds.start)!
             return occurrences(in: calendar.dateInterval(of: .month, for: month)!)
         }
-        centsByDate = (all + neighbors).reduce(into: [:]) { $0[$1.date, default: 0] += $1.renewal.cents }
         events = all
-        grouped = Dictionary(grouping: all, by: \.date)
+        grouped = Dictionary(grouping: all + neighbors, by: \.date)
         outstanding = bounds.contains(now) && now < bounds.end ? all.filter { $0.date >= now } : all
     }
 

@@ -18,6 +18,8 @@ struct SubscriptionCalendarView: View {
                     MonthPage(month: RenewalMonth(date: start(of: page), today: month.today,
                                                   calendar: month.calendar, plans: plans),
                               review: review, highlightedDate: highlightedDate, onDay: onDay)
+                        // A date can also show on the page beside this one, which must not take over its card.
+                        .transformPreference(SharedDayAnchors.self) { if page != shownPage { $0 = [:] } }
                         .containerRelativeFrame(.horizontal)
                         // Without a container, days on a page that was hidden can stay unreachable once it shows.
                         .accessibilityElement(children: .contain)
@@ -224,12 +226,13 @@ struct MonthPage: View {
     private func day(_ date: Date) -> some View {
         let number = month.calendar.component(.day, from: date)
         let today = date == month.today
-        if date < month.first || date >= month.interval.end {
+        let outside = date < month.first || date >= month.interval.end
+        let renewals = month.grouped[date] ?? []
+        if outside && renewals.isEmpty {
             plainDay(number, today: today)
                 .foregroundStyle(Color.calendarOutside)
                 .accessibilityHidden(true)
         } else {
-            let renewals = month.grouped[date] ?? []
             Button {
                 onDay(date)
             } label: {
@@ -255,7 +258,7 @@ struct MonthPage: View {
             .anchorPreference(key: SharedDayAnchors.self, value: .bounds) { anchor in
                 renewals.count > 1 ? [date: anchor] : [:]
             }
-            .accessibilityIdentifier("subscriptions.day.\(number)")
+            .accessibilityIdentifier("subscriptions.\(outside ? "neighbor" : "day").\(number)")
             .accessibilityLabel(date.formatted(month.dateStyle.weekday(.wide).month(.wide).day()))
             .accessibilityValue(([today ? "Today" : ""] + renewals.map { item in
                 "\(item.renewal.name), \(item.renewal.price.formatted(.currency(code: "USD")))"
