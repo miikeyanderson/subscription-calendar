@@ -116,13 +116,14 @@ struct CalendarScreen: View {
     private func heading(screen: CGSize) -> some View {
         VStack(spacing: 12) {
             PaymentProgress(month: month)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onSummary)
                 .accessibilityIdentifier("subscriptions.total")
                 .accessibilityHint("View the full month and category totals")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onSummary)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, MonthPage.textInset)
 
             SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
                                      onMonthChange: onSelect) { date in

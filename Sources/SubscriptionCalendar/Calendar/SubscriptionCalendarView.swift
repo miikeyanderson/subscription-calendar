@@ -50,32 +50,13 @@ struct MonthHeader: View {
     let month: RenewalMonth
     let onMonthChange: (Date) -> Void
 
-    @State private var weekdayInset: CGFloat = 24
-
     var body: some View {
         HStack(spacing: 12) {
             title.frame(maxWidth: .infinity, alignment: .leading)
             MonthArrows(month: month, onMonthChange: onMonthChange)
         }
-        .padding(.horizontal, weekdayInset)
-        .background { firstWeekday.hidden() }
-        .coordinateSpace(.named(Self.space))
+        .padding(.horizontal, MonthPage.textInset)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-    }
-
-    private static let space = "month header"
-
-    /// Weekdays are centered in their columns, so where the first one starts depends on the screen and the text size.
-    private var firstWeekday: some View {
-        HStack(spacing: 0) {
-            WeekdayLabel(date: month.dates[0], month: month)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minX } action: { weekdayInset = $0 }
-                .frame(maxWidth: .infinity)
-            ForEach(1..<7, id: \.self) { _ in
-                Color.clear.frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, MonthPage.margin)
     }
 
     private var title: some View {
@@ -147,7 +128,7 @@ private struct WeekdayLabel: View {
     }
 }
 
-private struct MonthPage: View {
+struct MonthPage: View {
     let month: RenewalMonth
     let review: SubscriptionReview
     let highlightedDate: Date?
@@ -157,7 +138,10 @@ private struct MonthPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var opened = Date.now
 
-    static let margin: CGFloat = 10
+    /// The month, the payments and the week totals all start this far from the edge.
+    static let textInset: CGFloat = 16
+    private static let margin: CGFloat = 6
+    private static let weekTotalWidth: CGFloat = 40
     private static let secondsPerSubscription = 4.0
     private static let weekdayHeight: CGFloat = 26
     private static let weeksHeight: CGFloat = 5 * 52
@@ -165,6 +149,12 @@ private struct MonthPage: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                weekTotalColumn {
+                    Text("WT")
+                        .fontMedium(size: 11)
+                        .foregroundStyle(Color.calendarMuted)
+                        .accessibilityHidden(true)
+                }
                 ForEach(month.dates.prefix(7), id: \.self) { date in
                     WeekdayLabel(date: date, month: month)
                         .foregroundStyle(isTodaysColumn(date) ? Color.calendarHeading : Color.calendarMuted)
@@ -178,21 +168,51 @@ private struct MonthPage: View {
             ForEach(0..<weeks, id: \.self) { row in
                 let week = month.dates[row * 7..<row * 7 + 7]
                 HStack(spacing: 0) {
-                    ForEach(week, id: \.self) { date in
-                        day(date).frame(maxWidth: .infinity)
+                    weekTotalColumn { weekTotal(row, current: week.contains(month.today)) }
+                    HStack(spacing: 0) {
+                        ForEach(week, id: \.self) { date in
+                            day(date).frame(maxWidth: .infinity)
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                    .background {
+                        if week.contains(month.today) {
+                            Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)
+                        }
                     }
                 }
                 .frame(height: Self.weeksHeight / CGFloat(weeks))
-                .background {
-                    if week.contains(month.today) {
-                        Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)
-                    }
-                }
             }
         }
         .padding(.horizontal, Self.margin)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .foregroundStyle(Color.calendarInk)
+    }
+
+    private func weekTotalColumn(@ViewBuilder content: () -> some View) -> some View {
+        content()
+            .padding(.leading, Self.textInset - Self.margin)
+            .frame(width: Self.weekTotalWidth, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func weekTotal(_ row: Int, current: Bool) -> some View {
+        let total = month.total(ofWeek: row)
+        if total > 0 {
+            let amount = Text(total, format: .currency(code: "USD").precision(.fractionLength(0))
+                .rounded(rule: .toNearestOrAwayFromZero))
+            amount
+                .fontMedium(size: 10)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(current ? Color.calendarHeading : Color.calendarMuted)
+                .accessibilityLabel("Total for the week of \(month.dates[row * 7].formatted(month.dateStyle.month(.wide).day()))")
+                .accessibilityValue(amount)
+                .accessibilityIdentifier("subscriptions.week.\(row + 1)")
+        } else {
+            Color.clear
+        }
     }
 
     private func isTodaysColumn(_ date: Date) -> Bool {

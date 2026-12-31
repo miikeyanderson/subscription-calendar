@@ -82,6 +82,18 @@ struct RenewalMonthTests {
         #expect(page.grouped[today]?.count == 2)
     }
 
+    @Test func weekTotalsIncludeNeighboringDays() {
+        let items = [plan(date(2026, 12, 2), cents: 499), plan(date(2026, 12, 30), cents: 1000),
+                     plan(date(2026, 12, 1), .weekly, cents: 25), plan(date(2027, 2, 4), .yearly, cents: 9900)]
+        func totals(_ year: Int, _ month: Int) -> [Decimal] {
+            let page = RenewalMonth(date: date(year, month, 1), today: date(2026, 12, 30), calendar: calendar, plans: items)
+            return (0..<page.dates.count / 7).map(page.total(ofWeek:))
+        }
+        #expect(totals(2026, 12) == [524, 25, 25, 25, 1524].map { Decimal($0) / 100 })
+        #expect(totals(2027, 1) == [1524, 25, 25, 25, 1025].map { Decimal($0) / 100 })
+        #expect(totals(2027, 2).first == Decimal(10424) / 100)
+    }
+
     @Test func paidSoFarCountsDatesBeforeToday() {
         let today = date(2027, 2, 12)
         let items = [plan(date(2027, 1, 5), cents: 1000), plan(date(2027, 1, 12), cents: 3000)]

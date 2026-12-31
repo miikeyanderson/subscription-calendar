@@ -28,7 +28,6 @@ struct PaymentProgress: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
-        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }
 }
 
