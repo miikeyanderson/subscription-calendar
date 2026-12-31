@@ -131,6 +131,18 @@ final class CalendarDemoTests: XCTestCase {
         XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
     }
 
+    func testTappingTheDimmedSwitchClosesTheDayCard() {
+        launch()
+        let spending = app.segmentedControls.buttons["Spending"].frame
+        day(12).tap()
+        let dateTotal = app.staticTexts["subscriptions.dayTotal"].firstMatch
+        XCTAssertTrue(dateTotal.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: spending.midX, dy: spending.midY)).tap()
+        XCTAssertTrue(dateTotal.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls.buttons["Subscriptions"].isSelected)
+    }
+
     func testSwipeMonthsAndReturnToToday() {
         launch()
         XCTAssertGreaterThan(button("total").frame.minY, month.frame.maxY)
@@ -267,5 +279,104 @@ final class CalendarDemoTests: XCTestCase {
         XCTAssertFalse(button("save").isEnabled)
         app.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(total.waitForExistence(timeout: 5))
+    }
+
+    private func spending(_ key: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "spending.\(key)").firstMatch
+    }
+
+    private func spendingDay(_ number: Int) -> XCUIElement {
+        app.buttons.matching(identifier: "spending.day.\(number)")
+            .matching(NSPredicate(format: "label CONTAINS 'December'")).firstMatch
+    }
+
+    private func launchSpending(large: Bool = false) {
+        launch(large: large)
+        app.segmentedControls.buttons["Spending"].tap()
+        XCTAssertTrue(spending("add").waitForExistence(timeout: 5))
+        assertWeek("$92.23 spent this week, $157.77 left of $250")
+    }
+
+    private func assertWeek(_ value: String, line: UInt = #line) {
+        XCTAssertEqual(spending("total").value as? String, value, line: line)
+    }
+
+    private func replaceText(of field: XCUIElement, with text: String) {
+        field.tap()
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let count = (field.value as? String)?.count ?? 0
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count) + text)
+        XCTAssertEqual(field.value as? String, text)
+    }
+
+    func testSpendingWeekStartsOnThursday() {
+        launchSpending()
+        XCTAssertEqual(spending("month").label, "December 2026")
+        let first = spendingDay(24), last = spendingDay(30), next = spendingDay(31)
+        XCTAssertEqual(first.frame.midY, last.frame.midY, accuracy: 1)
+        XCTAssertEqual(first.frame.midX, next.frame.midX, accuracy: 1)
+        XCTAssertGreaterThan(next.frame.minY, first.frame.minY)
+        XCTAssertEqual(first.value as? String, "Nothing spent")
+        XCTAssertEqual(spendingDay(28).value as? String, "$37.15 spent")
+        spendingDay(28).tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "spending.purchase").element(boundBy: 1).waitForExistence(timeout: 5))
+        capture("Spending")
+        first.tap()
+        XCTAssertTrue(app.staticTexts["No purchases"].waitForExistence(timeout: 5))
+        app.segmentedControls.buttons["Subscriptions"].tap()
+        XCTAssertTrue(month.isHittable)
+        XCTAssertEqual(month.label, "January 2027")
+        assertPayments(left: "$110.47")
+    }
+
+    func testAddEditAndRemovePurchase() {
+        launchSpending()
+        spending("add").tap()
+        let amount = app.textFields["spending.amount"]
+        let name = app.textFields["spending.name"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        XCTAssertFalse(spending("save").isEnabled)
+        app.typeText("157.77")
+        name.tap()
+        name.typeText("Groceries")
+        spending("save").tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        assertWeek("$250.00 spent this week, $0.00 left of $250")
+        capture("Exactly on budget")
+
+        let added = app.buttons.matching(identifier: "spending.purchase")
+            .matching(NSPredicate(format: "label CONTAINS 'Groceries'")).firstMatch
+        added.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.value as? String, "Groceries")
+        replaceText(of: amount, with: "200")
+        spending("save").tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        assertWeek("$292.23 spent this week, $42.23 over $250")
+        capture("Over budget")
+
+        added.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let remove = spending("remove")
+        if !remove.isHittable { app.swipeUp() }
+        remove.tap()
+        app.alerts.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        assertWeek("$92.23 spent this week, $157.77 left of $250")
+        XCTAssertFalse(added.exists)
+    }
+
+    func testChangeWeeklyBudget() {
+        launchSpending(large: true)
+        capture("Spending in large text")
+        spending("total").tap()
+        let budget = app.textFields["spending.budget"]
+        XCTAssertTrue(budget.waitForExistence(timeout: 5))
+        replaceText(of: budget, with: "0")
+        XCTAssertFalse(spending("budget.save").isEnabled)
+        replaceText(of: budget, with: "90.50")
+        spending("budget.save").tap()
+        XCTAssertTrue(budget.waitForNonExistence(timeout: 5))
+        assertWeek("$92.23 spent this week, $1.73 over $90.50")
     }
 }

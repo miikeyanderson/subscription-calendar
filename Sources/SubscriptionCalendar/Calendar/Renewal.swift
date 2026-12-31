@@ -1,5 +1,15 @@
 import Foundation
 
+extension Calendar {
+    static func monthGrid(firstWeekday: Int, locale: Locale, zone: TimeZone) -> Calendar {
+        var result = Calendar(identifier: .gregorian)
+        result.locale = locale
+        result.timeZone = zone
+        result.firstWeekday = firstWeekday
+        return result
+    }
+}
+
 /// A renewal is a local calendar day, independent of the time zone in which it was entered.
 struct BillingDay: Codable, Hashable {
     let year: Int

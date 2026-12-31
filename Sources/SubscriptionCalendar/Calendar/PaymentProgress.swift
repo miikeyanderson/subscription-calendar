@@ -4,27 +4,43 @@ import SwiftUI
 struct PaymentProgress: View {
     let month: RenewalMonth
 
+    var body: some View {
+        AmountsWithRing(leading: (month.leftCents, "left to pay"), trailing: (month.paidCents, "paid so far"),
+                        share: month.paidShare)
+            .accessibilityLabel("Payments")
+    }
+}
+
+/// Two amounts with a ring between them that fills as the share grows.
+struct AmountsWithRing: View {
+    typealias Amount = (cents: Int, caption: String)
+
+    let leading: Amount
+    let trailing: Amount
+    let share: Double
+    /// Shows the trailing amount and the ring in red.
+    var isOver = false
+
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric private var amountWidth: CGFloat = 112
 
     var body: some View {
         HStack(spacing: 12) {
-            amount(month.leftCents, "left to pay")
+            label(leading)
             if !typeSize.isAccessibilitySize {
-                PaidRing(share: month.paidShare)
+                ShareRing(share: share, color: isOver ? .calendarDate : .calendarHeading)
             }
-            amount(month.paidCents, "paid so far")
+            label(trailing).foregroundStyle(isOver ? Color.calendarDate : .calendarInk)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Payments")
-        .accessibilityValue("\(Renewal.money(month.leftCents)) left to pay, \(Renewal.money(month.paidCents)) paid so far")
+        .accessibilityValue("\(Renewal.money(leading.cents)) \(leading.caption), \(Renewal.money(trailing.cents)) \(trailing.caption)")
     }
 
-    private func amount(_ cents: Int, _ caption: String) -> some View {
+    private func label(_ amount: Amount) -> some View {
         VStack(spacing: 1) {
-            RollingAmount(cents: cents)
-            Text(caption)
+            RollingAmount(cents: amount.cents)
+            Text(amount.caption)
                 .fontRegular(size: 14)
                 .foregroundStyle(Color.calendarDetail)
         }
@@ -35,8 +51,9 @@ struct PaymentProgress: View {
     }
 }
 
-private struct PaidRing: View {
+private struct ShareRing: View {
     let share: Double
+    let color: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -45,7 +62,7 @@ private struct PaidRing: View {
             .overlay {
                 Circle()
                     .trim(from: 0, to: share)
-                    .stroke(Color.calendarHeading, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(8.5)
                     .opacity(share > 0 ? 1 : 0)

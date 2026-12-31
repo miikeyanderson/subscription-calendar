@@ -35,6 +35,8 @@ struct CalendarScreen: View {
 
 `SubscriptionCalendar()` starts today and saves entries to `SubscriptionCalendar/plans.json` in the app’s Application Support folder. Every calendar in the app shares that file. If the file can’t be read, the calendar says so and leaves it unchanged. To show a brand’s logo on an entry, put a square PNG named after the entry’s `id` in a `logos` folder beside that file. The app reads it at launch and never downloads one. Use `SubscriptionCalendar(sampleData: true)` for the in-memory sample. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. Each calendar icon has its price below it. A date with several renewals shows each icon for 4 seconds, above the total for that day. The amount at the left of each week is the total for all seven days, including days in a neighboring month, rounded to the nearest dollar. The calendar cannot confirm a payment or cancel a subscription.
 
+The Spending view lists what you bought, day by day, against a weekly budget. Its week runs Thursday to Wednesday, and the header always shows the current one. Purchases and the budget, $250 until you change it, are saved in `purchases.json` beside `plans.json`. Nothing in Subscriptions counts toward the budget. `PurchaseStore` adds purchases without any screen, so an import can use it too.
+
 ## Contribute to the app calendar
 
 Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Calendar). The filenames correspond to the released app. The [source map](Docs/Source.md) identifies shared files and the small integration boundary.
@@ -45,6 +47,7 @@ Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Ca
 | Dates, recurrence, totals | Renewal.swift |
 | Day card and renewal rows | SharedDayCard.swift, SubscriptionDaySheet.swift, RenewalList.swift |
 | Add, edit and remove | RenewalEditor.swift |
+| Spending week, purchases and budget | SpendingWeek.swift, PurchaseStore.swift, SpendingScreen.swift |
 | Colors, type and symbols | Palette.swift, Typography.swift, SubscriptionCategory.swift, SubscriptionIcon.swift |
 
 Open a pull request against `main`. Describe how to reproduce the issue and include a test or before-and-after screenshots for visual changes. Keep demo fixtures and storage outside the shared folder. Maintainers can port a reviewed change to the matching app files and test it there. Merging here does not change the shipped app automatically.

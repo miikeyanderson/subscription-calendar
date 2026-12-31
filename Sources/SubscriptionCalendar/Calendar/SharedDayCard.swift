@@ -74,6 +74,19 @@ nonisolated private struct DayBubble: Shape {
     }
 }
 
+struct DayCardScrim: View {
+    let dismiss: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Color.black.opacity(scheme == .dark ? 0.45 : 0.126)
+            .ignoresSafeArea()
+            .onTapGesture(perform: dismiss)
+            .accessibilityHidden(true)
+    }
+}
+
 struct SharedDayCard: View {
     let date: Date
     let month: RenewalMonth
@@ -84,7 +97,6 @@ struct SharedDayCard: View {
     let dismiss: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var scheme
     @ScaledMetric private var rowHeight: CGFloat = 44
     @ScaledMetric private var headingHeight: CGFloat = 50
     @AccessibilityFocusState private var focused: Bool
@@ -96,10 +108,7 @@ struct SharedDayCard: View {
                                         preferredHeight: headingHeight + 16 + rowHeight * CGFloat(items.count))
         let frame = layout.frame
         ZStack(alignment: .topLeading) {
-            Color.black.opacity(scheme == .dark ? 0.45 : 0.126)
-                .ignoresSafeArea()
-                .onTapGesture(perform: dismiss)
-                .accessibilityHidden(true)
+            DayCardScrim(dismiss: dismiss)
 
             VStack(spacing: 0) {
                 header

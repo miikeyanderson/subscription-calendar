@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Months sit side by side and follow the finger, one page at a time.
 struct SubscriptionCalendarView: View {
     let month: RenewalMonth
     let plans: [Renewal]
@@ -9,53 +8,26 @@ struct SubscriptionCalendarView: View {
     let onMonthChange: (Date) -> Void
     let onDay: (Date) -> Void
 
-    private static let pages = 1900 * 12..<2200 * 12
-
     var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(Self.pages, id: \.self) { page in
-                    MonthPage(month: RenewalMonth(date: start(of: page), today: month.today,
-                                                  calendar: month.calendar, plans: plans),
-                              review: review, highlightedDate: highlightedDate, onDay: onDay)
-                        // A date can also show on the page beside this one, which must not take over its card.
-                        .transformPreference(SharedDayAnchors.self) { if page != shownPage { $0 = [:] } }
-                        .containerRelativeFrame(.horizontal)
-                        // Without a container, days on a page that was hidden can stay unreachable once it shows.
-                        .accessibilityElement(children: .contain)
-                        .accessibilityHidden(page != shownPage)
-                }
-            }
-            .scrollTargetLayout()
+        MonthPager(month: month, onMonthChange: onMonthChange) { start, shown in
+            MonthPage(month: RenewalMonth(date: start, today: month.today, calendar: month.calendar, plans: plans),
+                      review: review, highlightedDate: highlightedDate, onDay: onDay)
+                // A date can also show on the page beside this one, which must not take over its card.
+                .transformPreference(SharedDayAnchors.self) { if !shown { $0 = [:] } }
         }
-        .scrollTargetBehavior(.paging)
-        .scrollIndicators(.hidden)
-        .scrollPosition(id: Binding {
-            shownPage
-        } set: { page in
-            if let page, page != shownPage { onMonthChange(start(of: page)) }
-        }, anchor: .center)
-        .sensoryFeedback(.selection, trigger: month.first)
-    }
-
-    private var shownPage: Int? {
-        month.calendar.component(.year, from: month.first) * 12 + month.calendar.component(.month, from: month.first) - 1
-    }
-
-    private func start(of page: Int) -> Date {
-        month.calendar.date(from: DateComponents(year: page / 12, month: page % 12 + 1))!
     }
 }
 
 /// The month above the calendar. It stays in place while the pages slide.
 struct MonthHeader: View {
     let month: RenewalMonth
+    var name = "subscriptions"
     let onMonthChange: (Date) -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             title.frame(maxWidth: .infinity, alignment: .leading)
-            MonthArrows(month: month, onMonthChange: onMonthChange)
+            MonthArrows(month: month, name: name, onMonthChange: onMonthChange)
         }
         .padding(.horizontal, MonthPage.textInset)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -79,20 +51,21 @@ struct MonthHeader: View {
         .accessibilityHint("Return to the current month")
         .accessibilityAction(named: "Previous month") { onMonthChange(month.first(offsetBy: -1)) }
         .accessibilityAction(named: "Next month") { onMonthChange(month.first(offsetBy: 1)) }
-        .accessibilityIdentifier("subscriptions.month")
+        .accessibilityIdentifier("\(name).month")
     }
 }
 
 private struct MonthArrows: View {
     let month: RenewalMonth
+    let name: String
     let onMonthChange: (Date) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             arrow("chevron.backward", label: "Previous month", offset: -1)
-                .accessibilityIdentifier("subscriptions.previousMonth")
+                .accessibilityIdentifier("\(name).previousMonth")
             arrow("chevron.forward", label: "Next month", offset: 1)
-                .accessibilityIdentifier("subscriptions.nextMonth")
+                .accessibilityIdentifier("\(name).nextMonth")
         }
         .glass(in: .capsule)
     }
@@ -117,109 +90,21 @@ private extension RenewalMonth {
     }
 }
 
-private struct WeekdayLabel: View {
-    let date: Date
-    let month: RenewalMonth
-
-    var body: some View {
-        Text(date, format: month.dateStyle.weekday(.abbreviated))
-            .textCase(.uppercase)
-            .fontMedium(size: 11)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-    }
-}
-
 struct MonthPage: View {
     let month: RenewalMonth
     let review: SubscriptionReview
     let highlightedDate: Date?
     let onDay: (Date) -> Void
 
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var opened = Date.now
 
     /// The month and the payments start this far from the edge.
     static let textInset: CGFloat = 16
-    private static let margin: CGFloat = 6
-    private static let weekTotalWidth: CGFloat = 40
     private static let secondsPerSubscription = 4.0
-    private static let weekdayHeight: CGFloat = 26
-    private static let weeksHeight: CGFloat = 5 * 52
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                weekTotalColumn {
-                    Text("WT")
-                        .fontMedium(size: 11)
-                        .foregroundStyle(Color.calendarMuted)
-                        .accessibilityHidden(true)
-                }
-                ForEach(month.dates.prefix(7), id: \.self) { date in
-                    WeekdayLabel(date: date, month: month)
-                        .foregroundStyle(isTodaysColumn(date) ? Color.calendarHeading : Color.calendarMuted)
-                        .frame(maxWidth: .infinity, minHeight: Self.weekdayHeight)
-                        .accessibilityHidden(true)
-                }
-            }
-
-            // A sixth week makes the rows shorter, so nothing below the calendar moves between months.
-            let weeks = month.dates.count / 7
-            ForEach(0..<weeks, id: \.self) { row in
-                let week = month.dates[row * 7..<row * 7 + 7]
-                HStack(spacing: 0) {
-                    weekTotalColumn { weekTotal(row, current: week.contains(month.today)) }
-                    ForEach(week, id: \.self) { date in
-                        day(date).frame(maxWidth: .infinity)
-                    }
-                }
-                .frame(height: Self.weeksHeight / CGFloat(weeks))
-                .background {
-                    if week.contains(month.today) {
-                        Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)
-                    }
-                }
-            }
-        }
-        .background(alignment: .leading) {
-            Color.calendarInk.opacity(0.045).frame(width: Self.weekTotalWidth)
-        }
-        .padding(.horizontal, Self.margin)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .foregroundStyle(Color.calendarInk)
-    }
-
-    private func weekTotalColumn(@ViewBuilder content: () -> some View) -> some View {
-        content()
-            .padding(.horizontal, 4)
-            .frame(width: Self.weekTotalWidth)
-    }
-
-    @ViewBuilder
-    private func weekTotal(_ row: Int, current: Bool) -> some View {
-        let total = month.total(ofWeek: row)
-        if total > 0 {
-            let amount = Text(total, format: .currency(code: "USD").precision(.fractionLength(0))
-                .rounded(rule: .toNearestOrAwayFromZero))
-            amount
-                .fontMedium(size: 10)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .foregroundStyle(current ? Color.calendarHeading : Color.calendarMuted)
-                .accessibilityLabel("Total for the week of \(month.dates[row * 7].formatted(month.dateStyle.month(.wide).day()))")
-                .accessibilityValue(amount)
-                .accessibilityIdentifier("subscriptions.week.\(row + 1)")
-        } else {
-            Color.clear
-        }
-    }
-
-    private func isTodaysColumn(_ date: Date) -> Bool {
-        month.dates.contains(month.today)
-            && month.calendar.component(.weekday, from: date) == month.calendar.component(.weekday, from: month.today)
+        MonthGrid(month: month, name: "subscriptions", weekTotal: month.total(ofWeek:), day: day)
     }
 
     @ViewBuilder
@@ -282,8 +167,7 @@ struct MonthPage: View {
     }
 
     private func sticker(plan: Renewal, count: Int, total: Decimal, today: Bool) -> some View {
-        let strong = contrast == .increased
-        return VStack(spacing: -5) {
+        VStack(spacing: -5) {
             ZStack {
                 SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan), logo: review.logo(for: plan))
                     .rotationEffect(SubscriptionIcon.tilt(for: plan.name))
@@ -302,22 +186,7 @@ struct MonthPage: View {
                         .offset(x: -10, y: -4)
                 }
             }
-            Text(total, format: .currency(code: "USD"))
-                .font(.system(size: strong ? 12 : 11, weight: strong ? .bold : .semibold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(.horizontal, 3)
-                .frame(minHeight: strong ? 18 : 16)
-                .foregroundStyle(today ? .white : Color.calendarInk)
-                .background(today ? Color.calendarHeading : Color.calendarPaper, in: .rect(cornerRadius: 5))
-                .shadow(color: .black.opacity(strong ? 0 : 0.17), radius: 1.5, y: 1)
+            PriceTag(total: total, today: today)
         }
-    }
-}
-
-private extension RenewalMonth {
-    var dateStyle: Date.FormatStyle {
-        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
     }
 }

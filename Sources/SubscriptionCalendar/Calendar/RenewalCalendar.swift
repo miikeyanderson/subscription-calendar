@@ -2,10 +2,12 @@ import SwiftUI
 
 struct RenewalCalendar: View {
     let store: RenewalStore
+    @Binding private var sharedDate: Date?
     private let referenceDay: BillingDay?
 
-    init(store: RenewalStore, referenceDay: BillingDay? = nil, initialMonth: BillingDay? = nil) {
+    init(store: RenewalStore, sharedDate: Binding<Date?>, referenceDay: BillingDay? = nil, initialMonth: BillingDay? = nil) {
         self.store = store
+        _sharedDate = sharedDate
         self.referenceDay = referenceDay
         _focus = State(initialValue: initialMonth)
     }
@@ -33,13 +35,7 @@ struct RenewalCalendar: View {
         }
     }
 
-    private var calendar: Calendar {
-        var result = Calendar(identifier: .gregorian)
-        result.locale = locale
-        result.timeZone = zone
-        result.firstWeekday = 2
-        return result
-    }
+    private var calendar: Calendar { .monthGrid(firstWeekday: 2, locale: locale, zone: zone) }
 
     private var model: RenewalMonth {
         RenewalMonth(date: focus?.date(in: calendar) ?? now, today: now, calendar: calendar, plans: store.plans)
@@ -90,7 +86,7 @@ struct RenewalCalendar: View {
             }
         } else {
             CalendarScreen(
-                month: page, plans: store.plans, review: review, sort: $order,
+                month: page, plans: store.plans, review: review, sort: $order, sharedDate: $sharedDate,
                 onSummary: { route = .summary },
                 onSelect: select,
                 onDay: { date in

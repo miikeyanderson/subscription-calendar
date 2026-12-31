@@ -113,21 +113,6 @@ struct SubscriptionEditor: View {
 
     private var stacked: Bool { typeSize > .large }
 
-    private func field(_ title: LocalizedStringKey, @ViewBuilder control: () -> some View) -> some View {
-        let layout = stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            Text(title)
-                .fixedSize(horizontal: !stacked, vertical: true)
-                .accessibilityHidden(true) // The native control announces its own label.
-            if !stacked { Spacer(minLength: 0) }
-            control()
-        }
-        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-        .padding(.vertical, stacked ? 12 : 0)
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -149,45 +134,21 @@ struct SubscriptionEditor: View {
                             .accessibilityIdentifier("subscriptions.name")
                     }
                     Divider()
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Price (USD)")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Color.calendarDetail)
-                            .accessibilityHidden(true)
-                        HStack(spacing: 5) {
-                            Text("$").accessibilityHidden(true)
-                            TextField("Price", text: $amount,
-                                      prompt: Text("0.00").foregroundColor(.calendarDetail))
-                                .keyboardType(.decimalPad)
-                                .monospacedDigit()
-                                .focused($input, equals: .price)
-                                .accessibilityLabel("Price in US dollars")
-                                .accessibilityIdentifier("subscriptions.price")
-                        }
-                        .font(.system(.largeTitle, design: .rounded, weight: .semibold))
-                        .frame(minHeight: 48)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture { input = .price }
+                    AmountField(title: "Price (USD)", label: "Price", spokenLabel: "Price in US dollars",
+                                identifier: "subscriptions.price", amount: $amount, input: $input, field: .price)
                 }
                 .padding(20)
                 .calendarSurface()
 
                 if !name.isEmpty && Renewal.cleanName(name) == nil {
-                    Text("Use a name of 1 to 80 characters on one line.")
-                        .font(.footnote)
-                        .foregroundStyle(warningColor)
-                        .fixedSize(horizontal: false, vertical: true)
+                    FormWarning("Use a name of 1 to 80 characters on one line.")
                 }
                 if !amount.isEmpty && cents == nil {
-                    Text("Enter a price with up to eight digits and two decimal places.")
-                        .font(.footnote)
-                        .foregroundStyle(warningColor)
-                        .fixedSize(horizontal: false, vertical: true)
+                    FormWarning("Enter a price with up to eight digits and two decimal places.")
                 }
 
                 VStack(spacing: 0) {
-                    field("First renewal") {
+                    FormField("First renewal") {
                         DatePicker("First renewal", selection: $date, displayedComponents: .date)
                             .environment(\.calendar, calendar)
                             .datePickerStyle(.compact)
@@ -195,7 +156,7 @@ struct SubscriptionEditor: View {
                             .accessibilityIdentifier("subscriptions.firstRenewal")
                     }
                     Divider()
-                    field("Repeats") {
+                    FormField("Repeats") {
                         Picker("Repeats", selection: $frequency) {
                             ForEach(RenewalCadence.allCases) { Text($0.name).tag($0) }
                         }
@@ -323,12 +284,5 @@ struct SubscriptionEditor: View {
         } catch {
             failedToSave = true
         }
-    }
-}
-
-private extension View {
-    @ViewBuilder func softCalendarEdges() -> some View {
-        if #available(iOS 26, *) { scrollEdgeEffectStyle(.soft, for: .all) }
-        else { self }
     }
 }
