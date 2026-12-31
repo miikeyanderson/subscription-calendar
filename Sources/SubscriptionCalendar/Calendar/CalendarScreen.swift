@@ -132,7 +132,7 @@ struct CalendarScreen: View {
             }
         }
         .padding(.top, 8)
-        .padding(.bottom, 14)
+        .padding(.bottom, 6)
         .background {
             // Reach the screen edges from the centered column, and stay light when the page bounces.
             Color.calendarPaper
