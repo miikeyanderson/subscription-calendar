@@ -7,15 +7,13 @@ struct PaymentProgress: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 8) {
-            amount(month.leftCents, "left to pay", alignment: .leading)
+        HStack(spacing: 20) {
+            amount(month.leftCents, "left to pay", alignment: .trailing)
             if !typeSize.isAccessibilitySize {
                 PaidRing(share: month.paidShare)
             }
-            amount(month.paidCents, "paid so far", alignment: .trailing)
+            amount(month.paidCents, "paid so far", alignment: .leading)
         }
-        .padding(20)
-        .calendarSurface()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Payments")
         .accessibilityValue("\(Renewal.money(month.leftCents)) left to pay, \(Renewal.money(month.paidCents)) paid so far")

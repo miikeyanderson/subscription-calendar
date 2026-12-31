@@ -27,14 +27,14 @@ struct CalendarScreen: View {
             VStack(spacing: 0) {
                 navigation(screen: geometry.size)
                 if pinned {
-                    heading(inset: inset, screen: geometry.size)
+                    heading(screen: geometry.size)
                         .zIndex(1)
                     renewals(pinned: true, screen: geometry.size)
                         .padding(.horizontal, inset + 1)
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
-                            heading(inset: inset, screen: geometry.size)
+                            heading(screen: geometry.size)
                                 .zIndex(1)
                             renewals(pinned: false, screen: geometry.size)
                                 .padding(.horizontal, inset + 1)
@@ -110,21 +110,8 @@ struct CalendarScreen: View {
         .accessibilityIdentifier("subscriptions.add")
     }
 
-    private func heading(inset: CGFloat, screen: CGSize) -> some View {
-        VStack(spacing: 16) {
-            SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
-                                     onMonthChange: onSelect) { date in
-                if (month.grouped[date]?.count ?? 0) > 1 { showSharedDay(date) }
-                else { onDay(date) }
-            }
-            .padding(.bottom, 10)
-            .background {
-                // Reach the screen edges from the centered column, and stay light when the page bounces.
-                Color.calendarPaper
-                    .padding(.horizontal, -screen.width)
-                    .padding(.top, -screen.height)
-            }
-
+    private func heading(screen: CGSize) -> some View {
+        VStack(spacing: 12) {
             PaymentProgress(month: month)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onSummary)
@@ -132,9 +119,22 @@ struct CalendarScreen: View {
                 .accessibilityHint("View the full month and category totals")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onSummary)
-                .padding(.horizontal, inset)
+                .padding(.horizontal, 32)
+
+            SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
+                                     onMonthChange: onSelect) { date in
+                if (month.grouped[date]?.count ?? 0) > 1 { showSharedDay(date) }
+                else { onDay(date) }
+            }
         }
-        .padding(.bottom, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background {
+            // Reach the screen edges from the centered column, and stay light when the page bounces.
+            Color.calendarPaper
+                .padding(.horizontal, -screen.width)
+                .padding(.top, -screen.height)
+        }
         .fixedSize(horizontal: false, vertical: true)
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: month.first)
     }
@@ -144,7 +144,7 @@ struct CalendarScreen: View {
         RenewalList(month: month, review: review, sort: $sort, pinned: pinned, edit: onEdit) {
             onAdd(month.current ? month.today : month.first)
         }
-        .padding(.top, 8)
+        .padding(.top, 20)
         .background {
             // Reach the screen edges from the centered column, and stay dark when the list bounces.
             Color.calendarCanvas

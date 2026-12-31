@@ -128,7 +128,8 @@ final class CalendarDemoTests: XCTestCase {
 
     func testSwipeMonthsAndReturnToToday() {
         launch()
-        XCTAssertGreaterThan(button("total").frame.minY, day(31).frame.maxY)
+        XCTAssertGreaterThan(button("total").frame.minY, month.frame.maxY)
+        XCTAssertLessThan(button("total").frame.maxY, day(1).frame.minY)
         day(13).swipeLeft()
         XCTAssertTrue(month.wait(for: \.label, toEqual: "February 2027", timeout: 5))
         day(13).swipeRight()
