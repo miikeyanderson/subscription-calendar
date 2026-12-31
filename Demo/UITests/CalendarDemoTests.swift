@@ -142,8 +142,10 @@ final class CalendarDemoTests: XCTestCase {
         launch()
         let next = app.buttons["subscriptions.nextMonth"].firstMatch
         let previous = app.buttons["subscriptions.previousMonth"].firstMatch
-        XCTAssertGreaterThan(previous.frame.minX, month.frame.maxX)
-        XCTAssertGreaterThan(next.frame.minX, app.frame.midX)
+        let add = app.buttons["subscriptions.add"].firstMatch
+        XCTAssertGreaterThan(previous.frame.minX, add.frame.maxX)
+        XCTAssertGreaterThan(next.frame.minX, previous.frame.minX)
+        XCTAssertEqual(next.frame.midY, add.frame.midY, accuracy: 1)
         for _ in 0..<3 { next.tap() }
         XCTAssertTrue(month.wait(for: \.label, toEqual: "April 2027", timeout: 5))
         XCTAssertTrue(day(30).isHittable)

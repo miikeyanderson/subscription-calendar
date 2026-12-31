@@ -45,9 +45,14 @@ struct CalendarScreen: View {
                 }
             }
             .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 12) {
-                addButton
-                    .padding(.trailing, 28)
-                    .padding(.bottom, 28 - geometry.safeAreaInsets.bottom)
+                HStack(spacing: 12) {
+                    addButton
+                    MonthArrows(month: month, onMonthChange: onSelect)
+                }
+                .foregroundStyle(.primary)
+                .environment(\.colorScheme, .dark)
+                .padding(.trailing, 28)
+                .padding(.bottom, 28 - geometry.safeAreaInsets.bottom)
             }
             .frame(maxWidth: 540)
             .frame(maxWidth: .infinity)
@@ -104,8 +109,6 @@ struct CalendarScreen: View {
                 .glass(in: .circle)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .foregroundStyle(.primary)
-        .environment(\.colorScheme, .dark)
         .accessibilityLabel("Add subscription")
         .accessibilityIdentifier("subscriptions.add")
     }

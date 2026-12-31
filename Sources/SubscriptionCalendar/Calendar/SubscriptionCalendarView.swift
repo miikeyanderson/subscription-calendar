@@ -47,27 +47,12 @@ struct SubscriptionCalendarView: View {
     }
 }
 
-/// The month above the calendar, with arrows to step through months. It stays in place while the pages slide.
+/// The month above the calendar. It stays in place while the pages slide.
 struct MonthHeader: View {
     let month: RenewalMonth
     let onMonthChange: (Date) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            title
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                arrow("chevron.backward", label: "Previous month", offset: -1)
-                    .accessibilityIdentifier("subscriptions.previousMonth")
-                arrow("chevron.forward", label: "Next month", offset: 1)
-                    .accessibilityIdentifier("subscriptions.nextMonth")
-            }
-            .glass(in: .capsule)
-        }
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-    }
-
-    private var title: some View {
         Button {
             onMonthChange(month.today)
         } label: {
@@ -84,26 +69,45 @@ struct MonthHeader: View {
         .accessibilityLabel(Text(month.first, format: month.dateStyle.month(.wide).year()))
         .accessibilityAddTraits(.isHeader)
         .accessibilityHint("Return to the current month")
-        .accessibilityAction(named: "Previous month") { move(by: -1) }
-        .accessibilityAction(named: "Next month") { move(by: 1) }
+        .accessibilityAction(named: "Previous month") { onMonthChange(month.first(offsetBy: -1)) }
+        .accessibilityAction(named: "Next month") { onMonthChange(month.first(offsetBy: 1)) }
         .accessibilityIdentifier("subscriptions.month")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+
+struct MonthArrows: View {
+    let month: RenewalMonth
+    let onMonthChange: (Date) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            arrow("chevron.backward", label: "Previous month", offset: -1)
+                .accessibilityIdentifier("subscriptions.previousMonth")
+            arrow("chevron.forward", label: "Next month", offset: 1)
+                .accessibilityIdentifier("subscriptions.nextMonth")
+        }
+        .glass(in: .capsule)
     }
 
     private func arrow(_ symbol: String, label: LocalizedStringKey, offset: Int) -> some View {
         Button {
-            move(by: offset)
+            onMonthChange(month.first(offsetBy: offset))
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
-                .frame(width: 44, height: 44)
+                .frame(width: 48, height: 48)
                 .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel(label)
     }
+}
 
-    private func move(by offset: Int) {
-        onMonthChange(month.calendar.date(byAdding: .month, value: offset, to: month.first)!)
+private extension RenewalMonth {
+    func first(offsetBy months: Int) -> Date {
+        calendar.date(byAdding: .month, value: months, to: first)!
     }
 }
 
