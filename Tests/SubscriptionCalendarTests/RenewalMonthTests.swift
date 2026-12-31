@@ -102,6 +102,14 @@ struct RenewalMonthTests {
         #expect(page.cents == 0)
     }
 
+    @Test func monthShowsOnlyItsOwnWeeks() {
+        let months = [date(2027, 2, 1), date(2027, 1, 1), date(2027, 5, 1)].map {
+            RenewalMonth(date: $0, today: $0, calendar: calendar, plans: [])
+        }
+        #expect(months.map(\.dates.count) == [28, 35, 42])
+        #expect(months.map(\.dates.last) == [date(2027, 2, 28), date(2027, 1, 31), date(2027, 6, 6)])
+    }
+
     @Test func editorValidatesPrices() {
         let locale = Locale(identifier: "en_US")
         #expect(Renewal.parseCents("12.35", locale: locale) == 1235)

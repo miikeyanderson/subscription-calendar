@@ -136,6 +136,7 @@ struct CalendarScreen: View {
         }
         .padding(.bottom, 16)
         .fixedSize(horizontal: false, vertical: true)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: month.first)
     }
 
     /// The list is always dark. In light appearance the calendar stays light above it.

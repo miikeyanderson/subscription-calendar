@@ -9,18 +9,19 @@ struct SubscriptionCalendarView: View {
     let onMonthChange: (Date) -> Void
     let onDay: (Date) -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     private static let pages = 1900 * 12..<2200 * 12
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
+            LazyHStack(alignment: .top, spacing: 0) {
                 ForEach(Self.pages, id: \.self) { page in
                     MonthPage(month: RenewalMonth(date: start(of: page), today: month.today,
                                                   calendar: month.calendar, plans: plans),
                               review: review, highlightedDate: highlightedDate, onDay: onDay)
                         .containerRelativeFrame(.horizontal)
+                        .frame(height: MonthPage.height(of: month), alignment: .top)
+                        // Without a container, days on a page that was hidden can stay unreachable once it shows.
+                        .accessibilityElement(children: .contain)
                         .accessibilityHidden(page != shownPage)
                 }
             }
@@ -33,7 +34,7 @@ struct SubscriptionCalendarView: View {
         } set: { page in
             if let page, page != shownPage { onMonthChange(start(of: page)) }
         }, anchor: .center)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shownPage)
+        .frame(height: MonthPage.height(of: month))
         .sensoryFeedback(.selection, trigger: month.first)
     }
 
@@ -114,6 +115,13 @@ private struct MonthPage: View {
 
     @Environment(\.colorSchemeContrast) private var contrast
 
+    private static let weekdayHeight: CGFloat = 26
+    private static let weekHeight: CGFloat = 52
+
+    static func height(of month: RenewalMonth) -> CGFloat {
+        weekdayHeight + weekHeight * CGFloat(month.dates.count / 7)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -124,7 +132,7 @@ private struct MonthPage: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(isTodaysColumn(date) ? Color.calendarHeading : Color.calendarMuted)
-                        .frame(maxWidth: .infinity, minHeight: 26)
+                        .frame(maxWidth: .infinity, minHeight: Self.weekdayHeight)
                         .accessibilityHidden(true)
                 }
             }
@@ -136,10 +144,10 @@ private struct MonthPage: View {
                         day(date).frame(maxWidth: .infinity)
                     }
                 }
-                .frame(height: 44)
+                .frame(height: Self.weekHeight)
                 .background {
                     if week.contains(month.today) {
-                        Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 5))
+                        Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)
                     }
                 }
             }
