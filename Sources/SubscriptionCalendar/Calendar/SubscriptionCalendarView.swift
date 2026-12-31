@@ -169,20 +169,20 @@ struct MonthPage: View {
                 let week = month.dates[row * 7..<row * 7 + 7]
                 HStack(spacing: 0) {
                     weekTotalColumn { weekTotal(row, current: week.contains(month.today)) }
-                    HStack(spacing: 0) {
-                        ForEach(week, id: \.self) { date in
-                            day(date).frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(maxHeight: .infinity)
-                    .background {
-                        if week.contains(month.today) {
-                            Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)
-                        }
+                    ForEach(week, id: \.self) { date in
+                        day(date).frame(maxWidth: .infinity)
                     }
                 }
                 .frame(height: Self.weeksHeight / CGFloat(weeks))
+                .background {
+                    if week.contains(month.today) {
+                        Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)
+                    }
+                }
             }
+        }
+        .background(alignment: .leading) {
+            Color.calendarInk.opacity(0.045).frame(width: Self.weekTotalWidth)
         }
         .padding(.horizontal, Self.margin)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
