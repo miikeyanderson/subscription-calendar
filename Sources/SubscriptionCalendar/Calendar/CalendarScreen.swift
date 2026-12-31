@@ -18,30 +18,27 @@ struct CalendarScreen: View {
 
     var body: some View {
         GeometryReader { geometry in
-            // Keep the paper stationary when the list scrolls. Short viewports
+            // Keep the calendar stationary when the list scrolls. Short viewports
             // and larger type need a single scroll surface to reach every row.
             let inset = min(24, max(10, (geometry.size.width - 342) / 2))
             let room = geometry.size.height
             let pinned = room >= 680 && typeSize <= .xLarge
-            let compact = room < 750
 
             VStack(spacing: 0) {
                 navigation(screen: geometry.size)
                 if pinned {
-                    heading(compact: compact)
-                        .padding(.horizontal, inset)
+                    heading(inset: inset, screen: geometry.size)
                         .zIndex(1)
                     renewals(pinned: true, screen: geometry.size)
                         .padding(.horizontal, inset + 1)
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
-                            heading(compact: true)
+                            heading(inset: inset, screen: geometry.size)
                                 .zIndex(1)
                             renewals(pinned: false, screen: geometry.size)
-                                .padding(.horizontal, 1)
+                                .padding(.horizontal, inset + 1)
                         }
-                        .padding(.horizontal, inset)
                         .padding(.bottom, 24)
                     }
                     .scrollClipDisabled()
@@ -80,43 +77,49 @@ struct CalendarScreen: View {
     }
 
     private func navigation(screen: CGSize) -> some View {
-        ZStack {
-            Text("Subscriptions")
-                .fontSemibold(size: 20)
-                .tracking(-0.32)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 56)
-                .accessibilityAddTraits(.isHeader)
-            HStack {
-                Spacer()
-                Button {
-                    onAdd(month.current ? month.today : month.first)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 21, weight: .medium, design: .rounded))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Add subscription")
-                .accessibilityIdentifier("subscriptions.add")
+        HStack {
+            MonthTitle(month: month, onMonthChange: onSelect)
+            Spacer(minLength: 5)
+            Button {
+                onAdd(month.current ? month.today : month.first)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 21, weight: .medium, design: .rounded))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .foregroundStyle(Color.calendarControl)
             .buttonStyle(TactilePressButtonStyle())
-            .padding(.horizontal, 10)
+            .accessibilityLabel("Add subscription")
+            .accessibilityIdentifier("subscriptions.add")
         }
-        .frame(minHeight: 48)
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .padding(.bottom, 8)
         .background {
             // The dark list is wider than the column. Cover all of it when it scrolls under the title.
-            Color.calendarCanvas
+            Color.calendarPaper
                 .ignoresSafeArea(edges: .top)
                 .padding(.horizontal, -screen.width)
         }
         .zIndex(2)
     }
 
-    private func heading(compact: Bool) -> some View {
-        VStack(spacing: compact ? 16 : 28) {
+    private func heading(inset: CGFloat, screen: CGSize) -> some View {
+        VStack(spacing: 16) {
+            SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
+                                     onMonthChange: onSelect) { date in
+                if (month.grouped[date]?.count ?? 0) > 1 { showSharedDay(date) }
+                else { onDay(date) }
+            }
+            .padding(.bottom, 10)
+            .background {
+                // Reach the screen edges from the centered column, and stay light when the page bounces.
+                Color.calendarPaper
+                    .padding(.horizontal, -screen.width)
+                    .padding(.top, -screen.height)
+            }
+
             PaymentProgress(month: month)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onSummary)
@@ -124,16 +127,9 @@ struct CalendarScreen: View {
                 .accessibilityHint("View the full month and category totals")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onSummary)
-                .padding(.top, compact ? 4 : 10)
-
-            SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
-                                     onMonthChange: onSelect) { date in
-                if (month.grouped[date]?.count ?? 0) > 1 { showSharedDay(date) }
-                else { onDay(date) }
-            }
-                .zIndex(1)
+                .padding(.horizontal, inset)
         }
-        .padding(.bottom, compact ? 16 : 28)
+        .padding(.bottom, 16)
         .fixedSize(horizontal: false, vertical: true)
     }
 

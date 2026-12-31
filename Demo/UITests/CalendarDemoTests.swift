@@ -10,6 +10,13 @@ final class CalendarDemoTests: XCTestCase {
         app.buttons["subscriptions.\(key)"].firstMatch
     }
 
+    /// XCTest also lists the months to the left and right, which the calendar hides from VoiceOver.
+    private func day(_ number: Int) -> XCUIElement {
+        let name = month.label.components(separatedBy: " ")[0]
+        return app.buttons.matching(identifier: "subscriptions.day.\(number)")
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
     private func launch(large: Bool = false) {
         continueAfterFailure = false
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -92,7 +99,7 @@ final class CalendarDemoTests: XCTestCase {
     func testCalendarAndEditor() {
         launch()
         capture("Calendar")
-        button("day.12").tap()
+        day(12).tap()
         let dateTotal = app.staticTexts["subscriptions.dayTotal"].firstMatch
         XCTAssertTrue(dateTotal.waitForExistence(timeout: 5))
         XCTAssertTrue(dateTotal.label.contains("$31.49"))
@@ -116,14 +123,12 @@ final class CalendarDemoTests: XCTestCase {
         XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
     }
 
-    func testPageTurnAndReturnToToday() {
+    func testSwipeMonthsAndReturnToToday() {
         launch()
-        let center = CGVector(dx: 0.5, dy: 0.5)
-        let left = button("day.11").coordinate(withNormalizedOffset: center)
-        let right = button("day.17").coordinate(withNormalizedOffset: center)
-        right.press(forDuration: 0.03, thenDragTo: left)
+        XCTAssertGreaterThan(button("total").frame.minY, day(31).frame.maxY)
+        day(13).swipeLeft()
         XCTAssertTrue(month.wait(for: \.label, toEqual: "February 2027", timeout: 5))
-        button("previous").tap()
+        day(13).swipeRight()
         XCTAssertTrue(month.wait(for: \.label, toEqual: "January 2027", timeout: 5))
         month.tap()
         XCTAssertTrue(month.wait(for: \.label, toEqual: "December 2026", timeout: 5))
@@ -135,7 +140,7 @@ final class CalendarDemoTests: XCTestCase {
         month.tap()
         XCTAssertTrue(month.wait(for: \.label, toEqual: "December 2026", timeout: 5))
         assertPayments(left: "$0.00", paid: "$110.47")
-        button("day.30").tap()
+        day(30).tap()
         let name = app.textFields["subscriptions.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
@@ -150,7 +155,7 @@ final class CalendarDemoTests: XCTestCase {
 
     func testAddAndRemove() {
         launch()
-        button("day.15").tap()
+        day(15).tap()
         let name = app.textFields["subscriptions.name"]
         let price = app.textFields["subscriptions.price"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -162,7 +167,7 @@ final class CalendarDemoTests: XCTestCase {
         button("save").tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 5))
         assertPayments(left: "$120.47")
-        button("day.15").tap()
+        day(15).tap()
         button("schedule").tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertEqual(name.value as? String, "Art club")
@@ -176,7 +181,7 @@ final class CalendarDemoTests: XCTestCase {
 
     func testRepeatsEveryThreeMonths() {
         launch()
-        button("day.15").tap()
+        day(15).tap()
         let name = app.textFields["subscriptions.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
@@ -189,12 +194,12 @@ final class CalendarDemoTests: XCTestCase {
         button("save").tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 5))
         assertPayments(left: "$120.47")
-        button("day.15").tap()
+        day(15).tap()
         XCTAssertTrue(button("schedule").waitForExistence(timeout: 5))
         XCTAssertTrue(button("schedule").label.contains("Every 3 months"))
         app.buttons["Close"].firstMatch.tap()
         for (title, amount) in [("February", "$110.47"), ("March", "$110.47"), ("April", "$120.47")] {
-            button("next").tap()
+            day(13).swipeLeft()
             XCTAssertTrue(month.wait(for: \.label, toEqual: "\(title) 2027", timeout: 5))
             assertPayments(left: amount)
         }

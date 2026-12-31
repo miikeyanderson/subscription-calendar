@@ -164,9 +164,8 @@ struct RenewalMonth {
         let bounds = calendar.dateInterval(of: .month, for: date)!
         interval = bounds
         let firstIndex = (calendar.component(.weekday, from: bounds.start) + 7 - calendar.firstWeekday) % 7
-        let numberOfDays = calendar.range(of: .day, in: .month, for: bounds.start)!.count
-        let total = max(35, ((firstIndex + numberOfDays + 6) / 7) * 7)
-        dates = (0..<total).map {
+        // Six weeks hold any month, so the calendar keeps one height as it pages.
+        dates = (0..<42).map {
             let day = calendar.date(byAdding: .day, value: $0 - firstIndex, to: bounds.start)!
             return calendar.startOfDay(for: day)
         }

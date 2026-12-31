@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Months sit side by side and follow the finger, one page at a time.
 struct SubscriptionCalendarView: View {
     let month: RenewalMonth
     let plans: [Renewal]
@@ -8,258 +9,143 @@ struct SubscriptionCalendarView: View {
     let onMonthChange: (Date) -> Void
     let onDay: (Date) -> Void
 
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var direction
-    @Environment(\.displayScale) private var displayScale
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.locale) private var locale
-    @State private var pageWidth: CGFloat = 0
-    @State private var turn: Turn?
-    @State private var progress: CGFloat = 0
-    @State private var queuedMonth: Date?
 
-    private struct Turn {
-        let destination: RenewalMonth
-        let forward: Bool
-        let face: CGImage
-    }
+    private static let pages = 1900 * 12..<2200 * 12
 
     var body: some View {
-        // The incoming sheet is revealed beneath the old one. Keep the
-        // remaining amount and list until the turned sheet clears the rings.
-        let printed = turn.flatMap { $0.forward ? $0.destination : nil } ?? month
-        page(printed)
-            .transition(.identity)
-            .contentTransition(reduceMotion ? .opacity : .identity)
-            .animation(reduceMotion ? .easeInOut(duration: 0.14) : nil, value: month.first)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-            .background {
-                ZStack {
-                    ForEach([8, 5, 2], id: \.self) { offset in
-                        sheet
-                            .brightness(-0.035)
-                            .scaleEffect(x: 1 - CGFloat(offset) * 0.002, y: 1)
-                            .offset(y: CGFloat(offset))
-                            .shadow(color: .black.opacity(0.045), radius: 1.2, y: 0.5)
-                    }
-                }
-                .compositingGroup()
-                .shadow(color: .black.opacity(scheme == .dark ? 0.28 : 0.065), radius: 12, y: 10)
-            }
-            .overlay(alignment: .top) {
-                if let turn {
-                    SubscriptionPageCurl(progress: turn.forward ? progress : 1 - progress,
-                                         paper: .calendarPaper, face: turn.face)
-                } else {
-                    CalendarBinding().offset(y: -8)
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(Self.pages, id: \.self) { page in
+                    MonthPage(month: RenewalMonth(date: start(of: page), today: month.today,
+                                                  calendar: month.calendar, plans: plans),
+                              review: review, highlightedDate: highlightedDate, onDay: onDay)
+                        .containerRelativeFrame(.horizontal)
+                        .accessibilityHidden(page != shownPage)
                 }
             }
-            .onChange(of: turn?.destination.first) { _, date in
-                guard let date else {
-                    if let queuedMonth {
-                        self.queuedMonth = nil
-                        turn(to: queuedMonth)
-                    }
-                    return
-                }
-                withAnimation(.linear(duration: 0.76)) {
-                    progress = 1
-                } completion: {
-                    guard turn?.destination.first == date else { return }
-                    onMonthChange(date)
-                    turn = nil
-                    progress = 0
-                }
-            }
-            .sensoryFeedback(.selection, trigger: month.first)
-            .onDisappear(perform: finishTurn)
-            .onChange(of: reduceMotion) { if reduceMotion { finishTurn() } }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 24).onEnded { drag in
-                    let dx = drag.translation.width
-                    guard abs(dx) > 45, abs(dx) > abs(drag.translation.height) * 1.5 else { return }
-                    turn(by: (dx < 0) == (direction == .leftToRight) ? 1 : -1)
-                }
-            )
-            .padding(.top, 8)
-            .padding(.bottom, 8)
-    }
-
-    private var sheet: some View {
-        let shape = RoundedRectangle(cornerRadius: 21, style: .continuous)
-        return shape.fill(Color.calendarPaper)
-            .overlay { shape.strokeBorder(Color.calendarEdge, lineWidth: 0.75) }
-    }
-
-    private func finishTurn() {
-        let target = queuedMonth ?? turn?.destination.first
-        queuedMonth = nil
-        turn = nil
-        progress = 0
-        if let target { onMonthChange(target) }
-    }
-
-    private func turn(by offset: Int) {
-        let from = queuedMonth ?? turn?.destination.first ?? month.first
-        guard let next = month.calendar.date(byAdding: .month, value: offset, to: from) else { return }
-        turn(to: next)
-    }
-
-    private func turn(to next: Date) {
-        guard let start = month.calendar.dateInterval(of: .month, for: next)?.start,
-              month.calendar.component(.era, from: start) == 1,
-              month.calendar.component(.year, from: start) <= 9999 else { return }
-        if let turn {
-            // Rapid taps change one destination, never queue a long chain of turns.
-            queuedMonth = start == turn.destination.first ? nil : start
-            return
+            .scrollTargetLayout()
         }
-        guard start != month.first else { return }
-        guard !reduceMotion, pageWidth > 0 else {
-            onMonthChange(start)
-            return
-        }
-        let target = RenewalMonth(date: start, today: month.today, calendar: month.calendar, plans: plans)
-        let forward = start > month.first
-        if let face = snapshot(forward ? month : target) {
-            turn = Turn(destination: target, forward: forward, face: face)
-        } else {
-            onMonthChange(start)
-        }
+        .scrollTargetBehavior(.paging)
+        .scrollIndicators(.hidden)
+        .scrollPosition(id: Binding {
+            shownPage
+        } set: { page in
+            if let page, page != shownPage { onMonthChange(start(of: page)) }
+        }, anchor: .center)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shownPage)
+        .sensoryFeedback(.selection, trigger: month.first)
     }
 
-    private func snapshot(_ printed: RenewalMonth) -> CGImage? {
-        let renderer = ImageRenderer(content: page(printed)
-            .frame(width: pageWidth)
-            .environment(\.colorScheme, scheme)
-            .environment(\.layoutDirection, direction)
-            .environment(\.dynamicTypeSize, typeSize)
-            .environment(\.locale, locale)
-            .environment(\.timeZone, month.calendar.timeZone)
-            .environment(\.displayScale, displayScale))
-        renderer.scale = displayScale
-        return renderer.cgImage
+    private var shownPage: Int? {
+        month.calendar.component(.year, from: month.first) * 12 + month.calendar.component(.month, from: month.first) - 1
     }
 
-    private func page(_ page: RenewalMonth) -> some View {
+    private func start(of page: Int) -> Date {
+        month.calendar.date(from: DateComponents(year: page / 12, month: page % 12 + 1))!
+    }
+}
+
+/// The month above the calendar. It stays in place while the pages slide.
+struct MonthTitle: View {
+    let month: RenewalMonth
+    let onMonthChange: (Date) -> Void
+
+    var body: some View {
+        Button {
+            onMonthChange(month.today)
+        } label: {
+            Text("\(Text(month.first, format: month.dateStyle.month(.wide)).fontWeight(.semibold)) \(Text(month.first, format: month.dateStyle.year()).foregroundStyle(Color.calendarDate))")
+                .fontRegular(size: 32)
+                .tracking(-0.5)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Color.calendarInk.opacity(0.08), in: .capsule)
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityLabel(Text(month.first, format: month.dateStyle.month(.wide).year()))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityHint("Return to the current month")
+        .accessibilityAction(named: "Previous month") { move(by: -1) }
+        .accessibilityAction(named: "Next month") { move(by: 1) }
+        .accessibilityIdentifier("subscriptions.month")
+    }
+
+    private func move(by offset: Int) {
+        onMonthChange(month.calendar.date(byAdding: .month, value: offset, to: month.first)!)
+    }
+}
+
+private struct MonthPage: View {
+    let month: RenewalMonth
+    let review: SubscriptionReview
+    let highlightedDate: Date?
+    let onDay: (Date) -> Void
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: -2) {
-                Button {
-                    turn(to: month.today)
-                } label: {
-                    ViewThatFits(in: .horizontal) {
-                        monthTitle(page, width: .wide).fixedSize()
-                        monthTitle(page, width: .abbreviated)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(page.first, format: dateStyle(page).month(.wide).year()))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityHint("Return to the current month")
-                .accessibilityIdentifier("subscriptions.month")
-                Spacer(minLength: 5)
-                arrow(offset: -1)
-                arrow(offset: 1)
-            }
-            .padding(.leading, 21)
-            .padding(.trailing, 5)
-            .padding(.top, 13)
-
             HStack(spacing: 0) {
-                ForEach(0..<7, id: \.self) { column in
-                    Text(page.dates[column], format: dateStyle(page).weekday(.abbreviated))
-                        .fontRegular(size: 12)
+                ForEach(month.dates.prefix(7), id: \.self) { date in
+                    Text(date, format: month.dateStyle.weekday(.abbreviated))
+                        .textCase(.uppercase)
+                        .fontMedium(size: 11)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .foregroundStyle(Color.calendarMuted)
-                        .frame(maxWidth: .infinity, minHeight: 22)
+                        .foregroundStyle(isTodaysColumn(date) ? Color.calendarHeading : Color.calendarMuted)
+                        .frame(maxWidth: .infinity, minHeight: 26)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.bottom, 4)
-            .padding(.horizontal, 16)
 
-            let weeks = page.dates.count / 7
-            ForEach(0..<weeks, id: \.self) { row in
+            ForEach(0..<month.dates.count / 7, id: \.self) { row in
+                let week = month.dates[row * 7..<row * 7 + 7]
                 HStack(spacing: 0) {
-                    ForEach(0..<7, id: \.self) { column in
-                        let date = page.dates[row * 7 + column]
-                        day(date, page: page)
-                            .frame(maxWidth: .infinity)
+                    ForEach(week, id: \.self) { date in
+                        day(date).frame(maxWidth: .infinity)
                     }
                 }
                 .frame(height: 44)
-                .offset(y: CGFloat(2 - row) * 0.6)
-                .padding(.horizontal, 16)
+                .background {
+                    if week.contains(month.today) {
+                        Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 5))
+                    }
+                }
             }
         }
+        .padding(.horizontal, 10)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .padding(.bottom, 13)
         .foregroundStyle(Color.calendarInk)
-        .background { sheet }
     }
 
-    private func dateStyle(_ page: RenewalMonth) -> Date.FormatStyle {
-        Date.FormatStyle(calendar: page.calendar, timeZone: page.calendar.timeZone)
-    }
-
-    private func monthTitle(_ page: RenewalMonth, width: Date.FormatStyle.Symbol.Month) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(page.first, format: dateStyle(page).month(width))
-                .fontSemibold(size: 26)
-                .tracking(-0.3)
-            Text(page.first, format: dateStyle(page).year())
-                .fontMedium(size: 26)
-                .tracking(-0.5)
-                .foregroundStyle(Color.calendarDate)
-        }
-    }
-
-    private func arrow(offset: Int) -> some View {
-        Button {
-            turn(by: offset)
-        } label: {
-            Image(systemName: offset < 0 ? "chevron.backward" : "chevron.forward")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(MonthArrowStyle())
-        .accessibilityLabel(offset < 0 ? "Previous month" : "Next month")
-        .accessibilityIdentifier(offset < 0 ? "subscriptions.previous" : "subscriptions.next")
+    private func isTodaysColumn(_ date: Date) -> Bool {
+        month.dates.contains(month.today)
+            && month.calendar.component(.weekday, from: date) == month.calendar.component(.weekday, from: month.today)
     }
 
     @ViewBuilder
-    private func day(_ date: Date, page: RenewalMonth) -> some View {
-        let number = page.calendar.component(.day, from: date)
-        if date < page.first || date >= page.interval.end {
-            Text(verbatim: "\(number)")
-                .fontMedium(size: 15)
+    private func day(_ date: Date) -> some View {
+        let number = month.calendar.component(.day, from: date)
+        let today = date == month.today
+        if date < month.first || date >= month.interval.end {
+            plainDay(number, today: today)
                 .foregroundStyle(Color.calendarOutside)
                 .accessibilityHidden(true)
         } else {
-            let renewals = page.grouped[date] ?? []
-            let today = date == page.today
+            let renewals = month.grouped[date] ?? []
             Button {
-                guard turn == nil else { return }
                 onDay(date)
             } label: {
                 ZStack {
                     if let first = renewals.first {
                         sticker(plan: first.renewal, day: number, count: renewals.count,
-                                earlier: date < page.today, today: today)
+                                earlier: date < month.today, today: today)
                     } else {
-                        Text(verbatim: "\(number)")
-                            .fontMedium(size: 15)
-                            .foregroundStyle(today ? Color.calendarPaper : Color.calendarInk)
-                            .frame(width: 30, height: 30)
-                            .background { if today { Circle().fill(Color.calendarHeading) } }
+                        plainDay(number, today: today)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -271,11 +157,25 @@ struct SubscriptionCalendarView: View {
                 renewals.count > 1 ? [date: anchor] : [:]
             }
             .accessibilityIdentifier("subscriptions.day.\(number)")
-            .accessibilityLabel(date.formatted(dateStyle(page).weekday(.wide).month(.wide).day()))
+            .accessibilityLabel(date.formatted(month.dateStyle.weekday(.wide).month(.wide).day()))
             .accessibilityValue(([today ? "Today" : ""] + renewals.map { item in
                 "\(item.renewal.name), \(item.renewal.price.formatted(.currency(code: "USD")))"
             }).filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityHint(renewals.isEmpty ? "Add a subscription on this date" : "View subscriptions on this date")
+        }
+    }
+
+    @ViewBuilder
+    private func plainDay(_ number: Int, today: Bool) -> some View {
+        let label = Text(verbatim: "\(number)")
+        if today {
+            label
+                .fontSemibold(size: 17)
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Color.calendarHeading, in: .circle)
+        } else {
+            label.fontRegular(size: 17)
         }
     }
 
@@ -317,54 +217,8 @@ struct SubscriptionCalendarView: View {
     }
 }
 
-/// A scrolling parent can coalesce consecutive button presses. Recognize
-/// each release as a separate tap and track the highlight independently.
-private struct MonthArrowStyle: PrimitiveButtonStyle {
-    @GestureState private var pressing = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(pressing ? Color.calendarInk : Color.calendarControl)
-            .background {
-                if pressing {
-                    Circle().fill(Color.calendarMenu).frame(width: 32, height: 32)
-                }
-            }
-            .onTapGesture { configuration.trigger() }
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: .infinity, maximumDistance: 12)
-                    .updating($pressing) { value, state, _ in state = value }
-            )
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { configuration.trigger() }
-    }
-}
-
-struct CalendarBinding: View {
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<12, id: \.self) { _ in
-                ZStack(alignment: .bottom) {
-                    Circle()
-                        .fill(.linearGradient(colors: [Color(white: 0.26), Color(white: 0.54)],
-                                              startPoint: .top, endPoint: .bottom))
-                        .frame(width: 10, height: 10)
-                        .overlay { Circle().strokeBorder(.white.opacity(0.38), lineWidth: 1) }
-                        .offset(y: 2)
-                    Capsule()
-                        .fill(LinearGradient(colors: [
-                            Color(white: 0.55), Color(white: 0.82), .white, Color(white: 0.88),
-                            Color(white: 0.67), Color(white: 0.49)
-                        ], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: 6.8, height: 19.5)
-                        .overlay { Capsule().strokeBorder(.black.opacity(0.12), lineWidth: 0.5) }
-                        .shadow(color: .black.opacity(0.2), radius: 1, x: 0.5, y: 1)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, 24)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+private extension RenewalMonth {
+    var dateStyle: Date.FormatStyle {
+        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Neutral ink, paper and secondary labels. Keep the printed page separate
-/// from the canvas so its edges remain visible in dark appearance.
+/// Neutral ink, paper and secondary labels. Keep the calendar separate
+/// from the canvas so its edge remains visible in dark appearance.
 nonisolated extension Color {
     private static func neutral(_ light: Int, _ dark: Int, increased: (Int, Int)? = nil) -> Color {
         Color(uiColor: UIColor { traits in
