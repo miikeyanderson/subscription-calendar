@@ -17,7 +17,7 @@ enum RenewalOrder: String, CaseIterable {
 struct RenewalList: View {
     let month: RenewalMonth
     let review: SubscriptionReview
-    @Binding var sort: RenewalOrder
+    let sort: RenewalOrder
     let pinned: Bool
     let edit: (Renewal) -> Void
     let add: () -> Void
@@ -25,7 +25,6 @@ struct RenewalList: View {
     @State private var scrolled = false
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var items: [RenewalOccurrence] {
         sort.sorted(month.outstanding)
@@ -34,18 +33,12 @@ struct RenewalList: View {
     var body: some View {
         let rows = items
         VStack(alignment: .leading, spacing: 2) {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
-            layout {
-                Text(month.past ? "Scheduled" : "Upcoming")
-                    .fontSemibold(size: 20)
-                    .tracking(-0.35)
-                    .foregroundStyle(Color.calendarHeading)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if rows.count > 1 { sortMenu }
-            }
-            .frame(minHeight: 44)
+            Text(month.past ? "Scheduled" : "Upcoming")
+                .fontSemibold(size: 20)
+                .tracking(-0.35)
+                .foregroundStyle(Color.calendarHeading)
+                .accessibilityAddTraits(.isHeader)
+                .frame(minHeight: 44)
 
             if pinned {
                 ScrollView {
@@ -80,32 +73,6 @@ struct RenewalList: View {
             .frame(height: 14)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-
-    private var sortMenu: some View {
-        Menu {
-            Picker("Sort by", selection: $sort) {
-                ForEach(RenewalOrder.allCases, id: \.self) { order in
-                    Text(order.rawValue).tag(order)
-                }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(sort.rawValue)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .bold))
-            }
-            .fontSemibold(size: 13)
-            .tracking(-0.14)
-            .foregroundStyle(Color.calendarMenuText)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 29)
-            .background(Color.calendarMenu, in: Capsule())
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("subscriptions.sort")
     }
 
     private func entries(_ rows: [RenewalOccurrence]) -> some View {
@@ -143,6 +110,35 @@ struct RenewalList: View {
             return "Tomorrow, \(date.formatted(style))"
         }
         return date.formatted(style.weekday(.wide))
+    }
+}
+
+struct SortMenu: View {
+    @Binding var sort: RenewalOrder
+
+    var body: some View {
+        Menu {
+            Picker("Sort by", selection: $sort) {
+                ForEach(RenewalOrder.allCases, id: \.self) { order in
+                    Text(order.rawValue).tag(order)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(sort.rawValue)
+                    .fontSemibold(size: 16)
+                    .tracking(-0.2)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 12, weight: .bold))
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .glass(in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityIdentifier("subscriptions.sort")
     }
 }
 

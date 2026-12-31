@@ -102,12 +102,12 @@ struct RenewalMonthTests {
         #expect(page.cents == 0)
     }
 
-    @Test func monthShowsOnlyItsOwnWeeks() {
+    @Test func monthShowsAtLeastFiveWeeks() {
         let months = [date(2027, 2, 1), date(2027, 1, 1), date(2027, 5, 1)].map {
             RenewalMonth(date: $0, today: $0, calendar: calendar, plans: [])
         }
-        #expect(months.map(\.dates.count) == [28, 35, 42])
-        #expect(months.map(\.dates.last) == [date(2027, 2, 28), date(2027, 1, 31), date(2027, 6, 6)])
+        #expect(months.map(\.dates.count) == [35, 35, 42])
+        #expect(months.map(\.dates.last) == [date(2027, 3, 7), date(2027, 1, 31), date(2027, 6, 6)])
     }
 
     @Test func editorValidatesPrices() {

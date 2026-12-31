@@ -14,6 +14,10 @@ extension View {
                     .allowsHitTesting(false)
             }
     }
+
+    func calendarFill() -> some View {
+        background(Color.calendarInk.opacity(0.08), in: .rect(cornerRadius: 16, style: .continuous))
+    }
 }
 
 struct CloseButton: View {

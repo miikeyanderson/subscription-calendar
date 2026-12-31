@@ -27,14 +27,14 @@ struct CalendarScreen: View {
             VStack(spacing: 0) {
                 navigation(screen: geometry.size)
                 if pinned {
-                    heading(screen: geometry.size)
+                    heading(inset: inset, screen: geometry.size)
                         .zIndex(1)
                     renewals(pinned: true, screen: geometry.size)
                         .padding(.horizontal, inset + 1)
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
-                            heading(screen: geometry.size)
+                            heading(inset: inset, screen: geometry.size)
                                 .zIndex(1)
                             renewals(pinned: false, screen: geometry.size)
                                 .padding(.horizontal, inset + 1)
@@ -44,14 +44,17 @@ struct CalendarScreen: View {
                     .scrollClipDisabled()
                 }
             }
-            .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 12) {
+            .safeAreaInset(edge: .bottom, spacing: 12) {
                 HStack(spacing: 12) {
-                    addButton
+                    // Hiding this in a short month would move the arrows from under the finger.
+                    SortMenu(sort: $sort).disabled(month.outstanding.count < 2)
                     MonthArrows(month: month, onMonthChange: onSelect)
+                    Spacer(minLength: 0)
+                    addButton
                 }
                 .foregroundStyle(.primary)
                 .environment(\.colorScheme, .dark)
-                .padding(.trailing, 28)
+                .padding(.horizontal, 28)
                 .padding(.bottom, 28 - geometry.safeAreaInsets.bottom)
             }
             .frame(maxWidth: 540)
@@ -113,8 +116,15 @@ struct CalendarScreen: View {
         .accessibilityIdentifier("subscriptions.add")
     }
 
-    private func heading(screen: CGSize) -> some View {
-        VStack(spacing: 12) {
+    private func heading(inset: CGFloat, screen: CGSize) -> some View {
+        // The last week leaves about 10 points below its prices, which makes this gap look like the 20 below.
+        VStack(spacing: 10) {
+            SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
+                                     onMonthChange: onSelect) { date in
+                if (month.grouped[date]?.count ?? 0) > 1 { showSharedDay(date) }
+                else { onDay(date) }
+            }
+
             PaymentProgress(month: month)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onSummary)
@@ -122,16 +132,9 @@ struct CalendarScreen: View {
                 .accessibilityHint("View the full month and category totals")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onSummary)
-                .padding(.horizontal, 32)
-
-            SubscriptionCalendarView(month: month, plans: plans, review: review, highlightedDate: sharedDate,
-                                     onMonthChange: onSelect) { date in
-                if (month.grouped[date]?.count ?? 0) > 1 { showSharedDay(date) }
-                else { onDay(date) }
-            }
+                .padding(.horizontal, inset + 1)
         }
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(.bottom, 20)
         .background {
             // Reach the screen edges from the centered column, and stay light when the page bounces.
             Color.calendarPaper
@@ -139,15 +142,14 @@ struct CalendarScreen: View {
                 .padding(.top, -screen.height)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: month.first)
     }
 
     /// The list is always dark. In light appearance the calendar stays light above it.
     private func renewals(pinned: Bool, screen: CGSize) -> some View {
-        RenewalList(month: month, review: review, sort: $sort, pinned: pinned, edit: onEdit) {
+        RenewalList(month: month, review: review, sort: sort, pinned: pinned, edit: onEdit) {
             onAdd(month.current ? month.today : month.first)
         }
-        .padding(.top, 20)
+        .padding(.top, 6)
         .background {
             // Reach the screen edges from the centered column, and stay dark when the list bounces.
             Color.calendarCanvas

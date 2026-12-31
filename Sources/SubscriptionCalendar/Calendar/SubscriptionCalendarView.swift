@@ -13,13 +13,12 @@ struct SubscriptionCalendarView: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 0) {
+            LazyHStack(spacing: 0) {
                 ForEach(Self.pages, id: \.self) { page in
                     MonthPage(month: RenewalMonth(date: start(of: page), today: month.today,
                                                   calendar: month.calendar, plans: plans),
                               review: review, highlightedDate: highlightedDate, onDay: onDay)
                         .containerRelativeFrame(.horizontal)
-                        .frame(height: MonthPage.height(of: month), alignment: .top)
                         // Without a container, days on a page that was hidden can stay unreachable once it shows.
                         .accessibilityElement(children: .contain)
                         .accessibilityHidden(page != shownPage)
@@ -34,7 +33,6 @@ struct SubscriptionCalendarView: View {
         } set: { page in
             if let page, page != shownPage { onMonthChange(start(of: page)) }
         }, anchor: .center)
-        .frame(height: MonthPage.height(of: month))
         .sensoryFeedback(.selection, trigger: month.first)
     }
 
@@ -63,7 +61,7 @@ struct MonthHeader: View {
                 .minimumScaleFactor(0.65)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(Color.calendarInk.opacity(0.08), in: .capsule)
+            .calendarFill()
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel(Text(month.first, format: month.dateStyle.month(.wide).year()))
@@ -123,11 +121,7 @@ private struct MonthPage: View {
 
     private static let secondsPerSubscription = 4.0
     private static let weekdayHeight: CGFloat = 26
-    private static let weekHeight: CGFloat = 52
-
-    static func height(of month: RenewalMonth) -> CGFloat {
-        weekdayHeight + weekHeight * CGFloat(month.dates.count / 7)
-    }
+    private static let weeksHeight: CGFloat = 5 * 52
 
     var body: some View {
         VStack(spacing: 0) {
@@ -144,14 +138,16 @@ private struct MonthPage: View {
                 }
             }
 
-            ForEach(0..<month.dates.count / 7, id: \.self) { row in
+            // A sixth week makes the rows shorter, so nothing below the calendar moves between months.
+            let weeks = month.dates.count / 7
+            ForEach(0..<weeks, id: \.self) { row in
                 let week = month.dates[row * 7..<row * 7 + 7]
                 HStack(spacing: 0) {
                     ForEach(week, id: \.self) { date in
                         day(date).frame(maxWidth: .infinity)
                     }
                 }
-                .frame(height: Self.weekHeight)
+                .frame(height: Self.weeksHeight / CGFloat(weeks))
                 .background {
                     if week.contains(month.today) {
                         Color.calendarInk.opacity(0.09).clipShape(.rect(cornerRadius: 8)).padding(.vertical, 1)

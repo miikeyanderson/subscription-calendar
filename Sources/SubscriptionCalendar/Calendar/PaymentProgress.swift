@@ -14,6 +14,8 @@ struct PaymentProgress: View {
             }
             amount(month.paidCents, "paid so far", alignment: .leading)
         }
+        .padding(16)
+        .calendarFill()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Payments")
         .accessibilityValue("\(Renewal.money(month.leftCents)) left to pay, \(Renewal.money(month.paidCents)) paid so far")
@@ -38,7 +40,7 @@ private struct PaidRing: View {
 
     var body: some View {
         Circle()
-            .strokeBorder(Color.calendarMenu, lineWidth: 17)
+            .strokeBorder(Color.calendarInk.opacity(0.08), lineWidth: 17)
             .overlay {
                 Circle()
                     .trim(from: 0, to: share)
