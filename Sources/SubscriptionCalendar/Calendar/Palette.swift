@@ -38,7 +38,6 @@ nonisolated extension Color {
             ? UIColor(red: 1, green: 0.72, blue: 0.72, alpha: 1)
             : UIColor(red: 0.57, green: 0.03, blue: 0.07, alpha: 1)
     })
-    static let calendarCheck = Color(red: 0, green: 0.67, blue: 0.48)
     static let calendarHeading = Color(red: 0, green: 149 / 255, blue: 1)
     static let calendarDate = Color(red: 230 / 255, green: 50 / 255, blue: 35 / 255)
 

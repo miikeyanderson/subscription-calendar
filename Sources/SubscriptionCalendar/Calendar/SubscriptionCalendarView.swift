@@ -114,7 +114,10 @@ private struct MonthPage: View {
     let onDay: (Date) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var opened = Date.now
 
+    private static let secondsPerSubscription = 4.0
     private static let weekdayHeight: CGFloat = 26
     private static let weekHeight: CGFloat = 52
 
@@ -176,9 +179,14 @@ private struct MonthPage: View {
                 onDay(date)
             } label: {
                 ZStack {
-                    if let first = renewals.first {
-                        sticker(plan: first.renewal, day: number, count: renewals.count,
-                                earlier: date < month.today, today: today)
+                    if renewals.count > 1 {
+                        TimelineView(.periodic(from: opened, by: Self.secondsPerSubscription)) { context in
+                            let turn = max(0, Int((context.date.timeIntervalSince(opened) / Self.secondsPerSubscription).rounded()))
+                            sticker(plan: renewals[turn % renewals.count].renewal, count: renewals.count, today: today)
+                                .animation(.easeInOut(duration: 0.45), value: turn)
+                        }
+                    } else if let only = renewals.first {
+                        sticker(plan: only.renewal, count: 1, today: today)
                     } else {
                         plainDay(number, today: today)
                     }
@@ -214,12 +222,16 @@ private struct MonthPage: View {
         }
     }
 
-    private func sticker(plan: Renewal, day: Int, count: Int, earlier: Bool, today: Bool) -> some View {
+    private func sticker(plan: Renewal, count: Int, today: Bool) -> some View {
         let strong = contrast == .increased
-        return SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan), logo: review.logo(for: plan))
-            .rotationEffect(SubscriptionIcon.tilt(for: plan.name))
-            .shadow(color: .black.opacity(0.13), radius: 2.5, y: 2)
-            .offset(x: -1.5, y: -2.4)
+        return VStack(spacing: -5) {
+            ZStack {
+                SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan), logo: review.logo(for: plan))
+                    .rotationEffect(SubscriptionIcon.tilt(for: plan.name))
+                    .shadow(color: .black.opacity(0.13), radius: 2.5, y: 2)
+                    .id(plan.id)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
+            }
             .overlay(alignment: .topLeading) {
                 if count > 1 {
                     Text("+\(count - 1)")
@@ -228,27 +240,24 @@ private struct MonthPage: View {
                         .frame(minHeight: 13)
                         .foregroundStyle(Color.calendarPaper)
                         .background(Color.calendarInk, in: Capsule())
-                        .offset(x: -5, y: -4)
+                        .offset(x: -10, y: -4)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                HStack(spacing: 1) {
-                    if earlier {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(Color.calendarCheck)
-                    }
-                    Text(verbatim: "\(day)")
-                        .font(.system(size: strong ? 13 : 11, weight: strong ? .bold : .semibold, design: .rounded))
-                }
-                .padding(.horizontal, 2.3)
-                .frame(minWidth: strong ? 20 : 17, minHeight: strong ? 20 : 17)
-                .foregroundStyle(today ? Color.calendarPaper : Color.calendarInk)
-                .background(today ? Color.calendarHeading : Color.calendarPaper, in: .rect(cornerRadius: 5))
-                .shadow(color: .black.opacity(strong ? 0 : 0.17), radius: 1.5, y: 1)
-                .fixedSize()
-                .offset(x: 5.5, y: 5.5)
+            ZStack {
+                Text(plan.price, format: .currency(code: "USD"))
+                    .font(.system(size: strong ? 12 : 11, weight: strong ? .bold : .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.horizontal, 3)
+                    .frame(minHeight: strong ? 18 : 16)
+                    .foregroundStyle(today ? .white : Color.calendarInk)
+                    .background(today ? Color.calendarHeading : Color.calendarPaper, in: .rect(cornerRadius: 5))
+                    .shadow(color: .black.opacity(strong ? 0 : 0.17), radius: 1.5, y: 1)
+                    .id(plan.id)
+                    .transition(.opacity)
             }
+        }
     }
 }
 
