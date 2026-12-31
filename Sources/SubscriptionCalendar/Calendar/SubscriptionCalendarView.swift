@@ -144,8 +144,6 @@ struct MonthPage: View {
     static let textInset: CGFloat = 16
     private static let margin: CGFloat = 6
     private static let weekTotalWidth: CGFloat = 40
-    /// Lines a three-digit total up with the month above it.
-    private static let weekTotalInset: CGFloat = 4
     private static let secondsPerSubscription = 4.0
     private static let weekdayHeight: CGFloat = 26
     private static let weeksHeight: CGFloat = 5 * 52
@@ -195,8 +193,8 @@ struct MonthPage: View {
 
     private func weekTotalColumn(@ViewBuilder content: () -> some View) -> some View {
         content()
-            .padding(.trailing, Self.weekTotalInset)
-            .frame(width: Self.weekTotalWidth, alignment: .trailing)
+            .padding(.horizontal, 4)
+            .frame(width: Self.weekTotalWidth)
     }
 
     @ViewBuilder
