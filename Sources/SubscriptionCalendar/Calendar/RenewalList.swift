@@ -67,13 +67,7 @@ struct RenewalList: View {
 
     private func entries(_ rows: [RenewalOccurrence]) -> some View {
         LazyVStack(spacing: 0) {
-            if month.outstanding.isEmpty {
-                if !month.events.isEmpty {
-                    Text("No more renewals this month")
-                        .fontRegular(size: 15)
-                        .foregroundStyle(Color.calendarDetail)
-                        .padding(.vertical, 8)
-                }
+            if month.events.isEmpty {
                 Button(action: add) {
                     Label("Add a subscription", systemImage: "plus.circle.fill")
                         .fontSemibold(size: 16)
