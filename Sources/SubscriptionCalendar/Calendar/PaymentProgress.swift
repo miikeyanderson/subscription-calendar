@@ -5,22 +5,24 @@ struct PaymentProgress: View {
     let month: RenewalMonth
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric private var amountWidth: CGFloat = 112
 
     var body: some View {
-        HStack(spacing: 20) {
-            amount(month.leftCents, "left to pay", alignment: .trailing)
+        HStack(spacing: 12) {
+            amount(month.leftCents, "left to pay")
             if !typeSize.isAccessibilitySize {
                 PaidRing(share: month.paidShare)
             }
-            amount(month.paidCents, "paid so far", alignment: .leading)
+            amount(month.paidCents, "paid so far")
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Payments")
         .accessibilityValue("\(Renewal.money(month.leftCents)) left to pay, \(Renewal.money(month.paidCents)) paid so far")
     }
 
-    private func amount(_ cents: Int, _ caption: String, alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 1) {
+    private func amount(_ cents: Int, _ caption: String) -> some View {
+        VStack(spacing: 1) {
             RollingAmount(cents: cents)
             Text(caption)
                 .fontRegular(size: 14)
@@ -28,8 +30,8 @@ struct PaymentProgress: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
-        // Equal halves keep the ring centered whatever the amounts are.
-        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
+        // Equal widths keep the ring centered whatever the amounts are.
+        .frame(maxWidth: amountWidth)
     }
 }
 
@@ -81,6 +83,6 @@ private struct RollingAmount: View {
             .clipped()
             Text(verbatim: formatted)
         }
-        .fontSemibold(size: 23)
+        .fontSemibold(size: 21)
     }
 }
