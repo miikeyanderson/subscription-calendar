@@ -44,6 +44,11 @@ struct CalendarScreen: View {
                     .scrollClipDisabled()
                 }
             }
+            .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 12) {
+                addButton
+                    .padding(.trailing, 28)
+                    .padding(.bottom, 28 - geometry.safeAreaInsets.bottom)
+            }
             .frame(maxWidth: 540)
             .frame(maxWidth: .infinity)
             .allowsHitTesting(sharedDate == nil)
@@ -77,32 +82,33 @@ struct CalendarScreen: View {
     }
 
     private func navigation(screen: CGSize) -> some View {
-        HStack {
-            MonthTitle(month: month, onMonthChange: onSelect)
-            Spacer(minLength: 5)
-            Button {
-                onAdd(month.current ? month.today : month.first)
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 21, weight: .medium, design: .rounded))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        MonthTitle(month: month, onMonthChange: onSelect)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .background {
+                // The dark list is wider than the column. Cover all of it when it scrolls under the title.
+                Color.calendarPaper
+                    .ignoresSafeArea(edges: .top)
+                    .padding(.horizontal, -screen.width)
             }
-            .foregroundStyle(Color.calendarControl)
-            .buttonStyle(TactilePressButtonStyle())
-            .accessibilityLabel("Add subscription")
-            .accessibilityIdentifier("subscriptions.add")
+            .zIndex(2)
+    }
+
+    private var addButton: some View {
+        Button {
+            onAdd(month.current ? month.today : month.first)
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 21, weight: .medium))
+                .frame(width: 48, height: 48)
+                .glassCircle()
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .padding(.bottom, 8)
-        .background {
-            // The dark list is wider than the column. Cover all of it when it scrolls under the title.
-            Color.calendarPaper
-                .ignoresSafeArea(edges: .top)
-                .padding(.horizontal, -screen.width)
-        }
-        .zIndex(2)
+        .buttonStyle(TactilePressButtonStyle())
+        .foregroundStyle(.primary)
+        .environment(\.colorScheme, .dark)
+        .accessibilityLabel("Add subscription")
+        .accessibilityIdentifier("subscriptions.add")
     }
 
     private func heading(inset: CGFloat, screen: CGSize) -> some View {
@@ -146,5 +152,18 @@ struct CalendarScreen: View {
                 .padding(.bottom, -screen.height)
         }
         .environment(\.colorScheme, .dark)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func glassCircle() -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+        } else {
+            background(.ultraThinMaterial, in: .circle)
+                .contentShape(.circle)
+        }
     }
 }

@@ -93,7 +93,10 @@ final class CalendarDemoTests: XCTestCase {
         list.swipeUp()
         capture("List end")
         let rows = app.buttons.matching(identifier: "subscriptions.renewal")
-        XCTAssertLessThanOrEqual(rows.element(boundBy: rows.count - 1).frame.maxY, bottom)
+        let add = app.buttons["subscriptions.add"].firstMatch.frame
+        XCTAssertGreaterThan(add.minX, app.frame.midX)
+        XCTAssertGreaterThan(add.minY, app.frame.maxY - 100)
+        XCTAssertLessThanOrEqual(rows.element(boundBy: rows.count - 1).frame.maxY, add.minY)
     }
 
     func testCalendarAndEditor() {
