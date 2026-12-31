@@ -1,6 +1,6 @@
 # Subscription Calendar
 
-The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged with a runnable iOS demo. Swipe between months, tap a date to see its renewals, or tap the amount for a monthly breakdown.
+The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged with a runnable iOS demo. Swipe or use the arrows to change months, tap a date to see its renewals, or tap the amount for a monthly breakdown.
 
 <p align="center">
   <img src="Docs/light.png" width="30%" alt="January 2027 calendar showing $110.47 due">
@@ -14,7 +14,7 @@ The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged wi
 2. Select **CalendarDemo**, choose an iPhone simulator running iOS 18.6 or later and press **⌘R**.
 3. Tap a date or **+** to add a subscription. The calendar starts empty on today’s date and keeps your entries between launches.
 
-To open the sample calendar shown above, choose **Product > Scheme > Edit Scheme**, select **Run**, then **Arguments**, and add `-sampleData` under **Arguments Passed On Launch**. It has nine fictional monthly subscriptions, a reference date of December 29, 2026 and an opening month of January 2027. Tap **12**, then **Studio tools** to edit the $14 renewal. Swipe left for February or tap the month title to return to the reference date. Sample changes live in memory and reset on relaunch.
+To open the sample calendar shown above, choose **Product > Scheme > Edit Scheme**, select **Run**, then **Arguments**, and add `-sampleData` under **Arguments Passed On Launch**. It has nine fictional monthly subscriptions, a reference date of December 29, 2026 and an opening month of January 2027. Tap **12**, then **Studio tools** to edit the $14 renewal. Swipe left or tap the forward arrow for February, or tap the month title to return to the reference date. Sample changes live in memory and reset on relaunch.
 
 The project links the local package. No account, external service or project generator is required.
 
@@ -33,7 +33,7 @@ struct CalendarScreen: View {
 }
 ```
 
-`SubscriptionCalendar()` starts today and saves entries to `SubscriptionCalendar/plans.json` in the app’s Application Support folder. Every calendar in the app shares that file. If the file can’t be read, the calendar says so and leaves it unchanged. To show a brand’s logo on an entry, put a square PNG named after the entry’s `id` in a `logos` folder beside that file. The app reads it at launch and never downloads one. Use `SubscriptionCalendar(sampleData: true)` for the in-memory sample. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. A checkmark means a date has passed. The calendar cannot confirm a payment or cancel a subscription.
+`SubscriptionCalendar()` starts today and saves entries to `SubscriptionCalendar/plans.json` in the app’s Application Support folder. Every calendar in the app shares that file. If the file can’t be read, the calendar says so and leaves it unchanged. To show a brand’s logo on an entry, put a square PNG named after the entry’s `id` in a `logos` folder beside that file. The app reads it at launch and never downloads one. Use `SubscriptionCalendar(sampleData: true)` for the in-memory sample. Both modes support adding, editing and removing entries. Amounts are in USD. The current month shows renewals from today onward. Other months show the full scheduled amount. Each calendar icon has its price below it, and a date with several renewals shows each one for 4 seconds. The calendar cannot confirm a payment or cancel a subscription.
 
 ## Contribute to the app calendar
 

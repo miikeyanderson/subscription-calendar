@@ -22,7 +22,7 @@ Changes in the shared files can be reviewed and applied by filename. Keep the re
 
 ## Visual checks
 
-These images come from the runnable demo, launched with `-sampleData` on an iPhone 17 simulator (the month summary on an iPhone 18 Pro), with US English and standard text size. The example data matches the fictional records used for the release screenshots. The three entries on January 12 total $31.49. January has nine renewals totaling $110.47.
+These images come from the runnable demo, launched with `-sampleData` on an iPhone 17 simulator, with US English and standard text size. The example data matches the fictional records used for the release screenshots. The three entries on January 12 total $31.49. January has nine renewals totaling $110.47.
 
 <p align="center">
   <img src="editor.png" width="38%" alt="Edit Studio tools, a monthly subscription costing $14">
