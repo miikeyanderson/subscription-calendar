@@ -177,7 +177,7 @@ struct SubscriptionRowLabel: View {
                             .foregroundStyle(dateColor)
                     }
                     Text(plan.name)
-                        .lineLimit(nil)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         .fixedSize(horizontal: false, vertical: true)
                         .fontSemibold(size: 15)
                         .tracking(-0.15)
