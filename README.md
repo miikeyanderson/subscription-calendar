@@ -1,6 +1,6 @@
 # Subscription Calendar
 
-The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged with a runnable iOS demo. Turn the paper page, tap a date to see its renewals, or tap the amount for a monthly breakdown.
+The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged with a runnable iOS demo. Swipe between months, tap a date to see its renewals, or tap the amount for a monthly breakdown.
 
 <p align="center">
   <img src="Docs/light.png" width="30%" alt="January 2027 calendar showing $110.47 due">
@@ -41,7 +41,7 @@ Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Ca
 
 | Change | Start here |
 | --- | --- |
-| Month layout, spiral binding, page animation | SubscriptionCalendarView.swift, SubscriptionPageCurl.swift |
+| Month layout and paging | SubscriptionCalendarView.swift |
 | Dates, recurrence, totals | Renewal.swift |
 | Day card and renewal rows | SharedDayCard.swift, SubscriptionDaySheet.swift, RenewalList.swift |
 | Add, edit and remove | RenewalEditor.swift |
