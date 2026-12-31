@@ -82,8 +82,7 @@ struct CalendarScreen: View {
     }
 
     private func navigation(screen: CGSize) -> some View {
-        MonthTitle(month: month, onMonthChange: onSelect)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        MonthHeader(month: month, onMonthChange: onSelect)
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
             .background {
@@ -102,7 +101,7 @@ struct CalendarScreen: View {
             Image(systemName: "plus")
                 .font(.system(size: 21, weight: .medium))
                 .frame(width: 48, height: 48)
-                .glassCircle()
+                .glass(in: .circle)
         }
         .buttonStyle(TactilePressButtonStyle())
         .foregroundStyle(.primary)
@@ -155,15 +154,15 @@ struct CalendarScreen: View {
     }
 }
 
-private extension View {
+extension View {
     @ViewBuilder
-    func glassCircle() -> some View {
+    func glass(in shape: some Shape) -> some View {
         if #available(iOS 26, *) {
-            glassEffect(.regular.interactive(), in: .circle)
-                .contentShape(.circle)
+            glassEffect(.regular.interactive(), in: shape)
+                .contentShape(shape)
         } else {
-            background(.ultraThinMaterial, in: .circle)
-                .contentShape(.circle)
+            background(.ultraThinMaterial, in: shape)
+                .contentShape(shape)
         }
     }
 }

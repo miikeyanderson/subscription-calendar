@@ -137,6 +137,21 @@ final class CalendarDemoTests: XCTestCase {
         XCTAssertTrue(month.wait(for: \.label, toEqual: "December 2026", timeout: 5))
     }
 
+    func testMonthArrows() {
+        launch()
+        let next = app.buttons["subscriptions.nextMonth"].firstMatch
+        let previous = app.buttons["subscriptions.previousMonth"].firstMatch
+        XCTAssertGreaterThan(previous.frame.minX, month.frame.maxX)
+        XCTAssertGreaterThan(next.frame.minX, app.frame.midX)
+        for _ in 0..<3 { next.tap() }
+        XCTAssertTrue(month.wait(for: \.label, toEqual: "April 2027", timeout: 5))
+        XCTAssertTrue(day(30).isHittable)
+        capture("Three months on")
+        for _ in 0..<4 { previous.tap() }
+        XCTAssertTrue(month.wait(for: \.label, toEqual: "December 2026", timeout: 5))
+        XCTAssertTrue(day(31).isHittable)
+    }
+
     func testPaidSoFarThisMonth() {
         launch()
         capture("Nothing paid yet")

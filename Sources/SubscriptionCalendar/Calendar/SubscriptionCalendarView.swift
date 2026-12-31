@@ -46,12 +46,27 @@ struct SubscriptionCalendarView: View {
     }
 }
 
-/// The month above the calendar. It stays in place while the pages slide.
-struct MonthTitle: View {
+/// The month above the calendar, with arrows to step through months. It stays in place while the pages slide.
+struct MonthHeader: View {
     let month: RenewalMonth
     let onMonthChange: (Date) -> Void
 
     var body: some View {
+        HStack(spacing: 8) {
+            title
+            Spacer(minLength: 0)
+            HStack(spacing: 0) {
+                arrow("chevron.backward", label: "Previous month", offset: -1)
+                    .accessibilityIdentifier("subscriptions.previousMonth")
+                arrow("chevron.forward", label: "Next month", offset: 1)
+                    .accessibilityIdentifier("subscriptions.nextMonth")
+            }
+            .glass(in: .capsule)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private var title: some View {
         Button {
             onMonthChange(month.today)
         } label: {
@@ -65,13 +80,25 @@ struct MonthTitle: View {
             .background(Color.calendarInk.opacity(0.08), in: .capsule)
         }
         .buttonStyle(TactilePressButtonStyle())
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityLabel(Text(month.first, format: month.dateStyle.month(.wide).year()))
         .accessibilityAddTraits(.isHeader)
         .accessibilityHint("Return to the current month")
         .accessibilityAction(named: "Previous month") { move(by: -1) }
         .accessibilityAction(named: "Next month") { move(by: 1) }
         .accessibilityIdentifier("subscriptions.month")
+    }
+
+    private func arrow(_ symbol: String, label: LocalizedStringKey, offset: Int) -> some View {
+        Button {
+            move(by: offset)
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(TactilePressButtonStyle())
+        .accessibilityLabel(label)
     }
 
     private func move(by offset: Int) {
