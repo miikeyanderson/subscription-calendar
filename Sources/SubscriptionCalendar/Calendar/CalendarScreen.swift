@@ -116,7 +116,6 @@ struct CalendarScreen: View {
     private func heading(screen: CGSize) -> some View {
         VStack(spacing: 12) {
             PaymentProgress(month: month)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onSummary)
                 .accessibilityIdentifier("subscriptions.total")

@@ -28,6 +28,8 @@ struct PaymentProgress: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
+        // Equal halves keep the ring centered whatever the amounts are.
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }
 }
 
