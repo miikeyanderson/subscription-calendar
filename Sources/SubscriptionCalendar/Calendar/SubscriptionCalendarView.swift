@@ -50,7 +50,35 @@ struct MonthHeader: View {
     let month: RenewalMonth
     let onMonthChange: (Date) -> Void
 
+    @State private var weekdayInset: CGFloat = 24
+
     var body: some View {
+        HStack(spacing: 12) {
+            title.frame(maxWidth: .infinity, alignment: .leading)
+            MonthArrows(month: month, onMonthChange: onMonthChange)
+        }
+        .padding(.horizontal, weekdayInset)
+        .background { firstWeekday.hidden() }
+        .coordinateSpace(.named(Self.space))
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private static let space = "month header"
+
+    /// Weekdays are centered in their columns, so where the first one starts depends on the screen and the text size.
+    private var firstWeekday: some View {
+        HStack(spacing: 0) {
+            WeekdayLabel(date: month.dates[0], month: month)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minX } action: { weekdayInset = $0 }
+                .frame(maxWidth: .infinity)
+            ForEach(1..<7, id: \.self) { _ in
+                Color.clear.frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, MonthPage.margin)
+    }
+
+    private var title: some View {
         Button {
             onMonthChange(month.today)
         } label: {
@@ -59,9 +87,8 @@ struct MonthHeader: View {
                 .tracking(-0.5)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 44)
-            .calendarFill()
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(TactilePressButtonStyle())
         .accessibilityLabel(Text(month.first, format: month.dateStyle.month(.wide).year()))
@@ -70,12 +97,10 @@ struct MonthHeader: View {
         .accessibilityAction(named: "Previous month") { onMonthChange(month.first(offsetBy: -1)) }
         .accessibilityAction(named: "Next month") { onMonthChange(month.first(offsetBy: 1)) }
         .accessibilityIdentifier("subscriptions.month")
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 
-struct MonthArrows: View {
+private struct MonthArrows: View {
     let month: RenewalMonth
     let onMonthChange: (Date) -> Void
 
@@ -109,6 +134,19 @@ private extension RenewalMonth {
     }
 }
 
+private struct WeekdayLabel: View {
+    let date: Date
+    let month: RenewalMonth
+
+    var body: some View {
+        Text(date, format: month.dateStyle.weekday(.abbreviated))
+            .textCase(.uppercase)
+            .fontMedium(size: 11)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
 private struct MonthPage: View {
     let month: RenewalMonth
     let review: SubscriptionReview
@@ -119,6 +157,7 @@ private struct MonthPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var opened = Date.now
 
+    static let margin: CGFloat = 10
     private static let secondsPerSubscription = 4.0
     private static let weekdayHeight: CGFloat = 26
     private static let weeksHeight: CGFloat = 5 * 52
@@ -127,11 +166,7 @@ private struct MonthPage: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(month.dates.prefix(7), id: \.self) { date in
-                    Text(date, format: month.dateStyle.weekday(.abbreviated))
-                        .textCase(.uppercase)
-                        .fontMedium(size: 11)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                    WeekdayLabel(date: date, month: month)
                         .foregroundStyle(isTodaysColumn(date) ? Color.calendarHeading : Color.calendarMuted)
                         .frame(maxWidth: .infinity, minHeight: Self.weekdayHeight)
                         .accessibilityHidden(true)
@@ -155,7 +190,7 @@ private struct MonthPage: View {
                 }
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Self.margin)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .foregroundStyle(Color.calendarInk)
     }
@@ -182,11 +217,12 @@ private struct MonthPage: View {
                     if renewals.count > 1 {
                         TimelineView(.periodic(from: opened, by: Self.secondsPerSubscription)) { context in
                             let turn = max(0, Int((context.date.timeIntervalSince(opened) / Self.secondsPerSubscription).rounded()))
-                            sticker(plan: renewals[turn % renewals.count].renewal, count: renewals.count, today: today)
+                            sticker(plan: renewals[turn % renewals.count].renewal, count: renewals.count,
+                                    total: month.total(on: date), today: today)
                                 .animation(.easeInOut(duration: 0.45), value: turn)
                         }
                     } else if let only = renewals.first {
-                        sticker(plan: only.renewal, count: 1, today: today)
+                        sticker(plan: only.renewal, count: 1, total: only.renewal.price, today: today)
                     } else {
                         plainDay(number, today: today)
                     }
@@ -222,7 +258,7 @@ private struct MonthPage: View {
         }
     }
 
-    private func sticker(plan: Renewal, count: Int, today: Bool) -> some View {
+    private func sticker(plan: Renewal, count: Int, total: Decimal, today: Bool) -> some View {
         let strong = contrast == .increased
         return VStack(spacing: -5) {
             ZStack {
@@ -243,20 +279,16 @@ private struct MonthPage: View {
                         .offset(x: -10, y: -4)
                 }
             }
-            ZStack {
-                Text(plan.price, format: .currency(code: "USD"))
-                    .font(.system(size: strong ? 12 : 11, weight: strong ? .bold : .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.horizontal, 3)
-                    .frame(minHeight: strong ? 18 : 16)
-                    .foregroundStyle(today ? .white : Color.calendarInk)
-                    .background(today ? Color.calendarHeading : Color.calendarPaper, in: .rect(cornerRadius: 5))
-                    .shadow(color: .black.opacity(strong ? 0 : 0.17), radius: 1.5, y: 1)
-                    .id(plan.id)
-                    .transition(.opacity)
-            }
+            Text(total, format: .currency(code: "USD"))
+                .font(.system(size: strong ? 12 : 11, weight: strong ? .bold : .semibold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 3)
+                .frame(minHeight: strong ? 18 : 16)
+                .foregroundStyle(today ? .white : Color.calendarInk)
+                .background(today ? Color.calendarHeading : Color.calendarPaper, in: .rect(cornerRadius: 5))
+                .shadow(color: .black.opacity(strong ? 0 : 0.17), radius: 1.5, y: 1)
         }
     }
 }

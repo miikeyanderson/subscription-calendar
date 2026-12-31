@@ -22,8 +22,6 @@ struct RenewalList: View {
     let edit: (Renewal) -> Void
     let add: () -> Void
 
-    @State private var scrolled = false
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var items: [RenewalOccurrence] {
@@ -31,7 +29,23 @@ struct RenewalList: View {
     }
 
     var body: some View {
-        let rows = items
+        Group {
+            if pinned {
+                ScrollView { content }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
+                    .id(month.first)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("subscriptions.upcoming")
+            } else {
+                content
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.easeInOut(duration: reduceMotion ? 0.12 : 0.26), value: month.first)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(month.past ? "Scheduled" : "Upcoming")
                 .fontSemibold(size: 20)
@@ -39,40 +53,9 @@ struct RenewalList: View {
                 .foregroundStyle(Color.calendarHeading)
                 .accessibilityAddTraits(.isHeader)
                 .frame(minHeight: 44)
-
-            if pinned {
-                ScrollView {
-                    entries(rows)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    geometry.visibleRect.minY > 1
-                } action: { _, scrolled in
-                    self.scrolled = scrolled
-                }
-                .overlay(alignment: .top) {
-                    if contrast != .increased && scrolled { listFade }
-                }
-                .id(month.first)
-                .transition(.opacity)
-                .accessibilityIdentifier("subscriptions.upcoming")
-            } else {
-                entries(rows)
-            }
+            entries(items)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: reduceMotion ? 0.12 : 0.26), value: month.first)
-    }
-
-    private var listFade: some View {
-        Rectangle()
-            .fill(.ultraThinMaterial)
-            .overlay(Color.calendarCanvas.opacity(0.75))
-            .mask(LinearGradient(colors: [.clear, .black], startPoint: .bottom, endPoint: .top))
-            .frame(height: 14)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .padding(.top, 6)
     }
 
     private func entries(_ rows: [RenewalOccurrence]) -> some View {

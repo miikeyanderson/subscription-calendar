@@ -90,12 +90,14 @@ final class CalendarDemoTests: XCTestCase {
         let bottom = app.frame.maxY - 34
         XCTAssertGreaterThan(peakBrightness(in: CGRect(x: 60, y: bottom, width: 65, height: 34)), 0.5)
         let rows = app.buttons.matching(identifier: "subscriptions.renewal")
-        // The middle of the list is behind the month arrows, where a swipe doesn't scroll.
+        let title = app.staticTexts["Upcoming"].firstMatch
+        XCTAssertGreaterThanOrEqual(title.frame.minY, list.frame.minY)
         let start = button("renewal").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         for _ in 0..<3 {
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)))
         }
         capture("List end")
+        XCTAssertFalse(title.isHittable)
         let add = app.buttons["subscriptions.add"].firstMatch.frame
         XCTAssertGreaterThan(add.minX, app.frame.midX)
         XCTAssertGreaterThan(add.minY, app.frame.maxY - 100)
@@ -131,7 +133,8 @@ final class CalendarDemoTests: XCTestCase {
 
     func testSwipeMonthsAndReturnToToday() {
         launch()
-        XCTAssertGreaterThan(button("total").frame.minY, day(31).frame.maxY)
+        XCTAssertGreaterThan(button("total").frame.minY, month.frame.maxY)
+        XCTAssertLessThan(button("total").frame.maxY, day(1).frame.minY)
         day(13).swipeLeft()
         XCTAssertTrue(month.wait(for: \.label, toEqual: "February 2027", timeout: 5))
         day(13).swipeRight()
@@ -144,12 +147,10 @@ final class CalendarDemoTests: XCTestCase {
         launch()
         let next = app.buttons["subscriptions.nextMonth"].firstMatch
         let previous = app.buttons["subscriptions.previousMonth"].firstMatch
-        let add = app.buttons["subscriptions.add"].firstMatch
         let start = next.frame
-        XCTAssertGreaterThan(previous.frame.minX, app.buttons["subscriptions.sort"].firstMatch.frame.maxX)
+        XCTAssertGreaterThan(previous.frame.minX, month.frame.maxX)
         XCTAssertGreaterThan(start.minX, previous.frame.minX)
-        XCTAssertGreaterThan(add.frame.minX, start.maxX)
-        XCTAssertEqual(next.frame.midY, add.frame.midY, accuracy: 1)
+        XCTAssertEqual(start.midY, month.frame.midY, accuracy: 1)
         for _ in 0..<3 { next.tap() }
         XCTAssertTrue(month.wait(for: \.label, toEqual: "April 2027", timeout: 5))
         XCTAssertTrue(day(30).isHittable)
@@ -163,22 +164,23 @@ final class CalendarDemoTests: XCTestCase {
     /// February fits in four weeks and May needs six.
     func testMonthsKeepTheirHeight() {
         launch()
-        let widget = button("total").frame
+        let list = app.staticTexts["Upcoming"].firstMatch.frame
         for name in ["February", "March", "April", "May"] {
             button("nextMonth").tap()
             XCTAssertTrue(month.wait(for: \.label, toEqual: "\(name) 2027", timeout: 5))
             capture(name)
-            XCTAssertEqual(button("total").frame, widget, name)
+            XCTAssertEqual(app.staticTexts["Upcoming"].firstMatch.frame, list, name)
         }
         XCTAssertTrue(day(31).isHittable)
-        XCTAssertLessThanOrEqual(day(31).frame.maxY, widget.minY)
+        XCTAssertLessThanOrEqual(day(31).frame.maxY, list.minY)
     }
 
     func testSortFromBottomBar() {
         launch()
         let sort = app.buttons["subscriptions.sort"].firstMatch
-        XCTAssertEqual(sort.frame.midY, app.buttons["subscriptions.add"].firstMatch.frame.midY, accuracy: 1)
-        XCTAssertLessThan(sort.frame.maxX, app.frame.midX)
+        let add = app.buttons["subscriptions.add"].firstMatch
+        XCTAssertEqual(sort.frame.midY, add.frame.midY, accuracy: 1)
+        XCTAssertEqual(sort.frame.maxX, add.frame.minX - 12, accuracy: 1)
         XCTAssertTrue(button("renewal").label.contains("Pool pass"))
         sort.tap()
         app.buttons["By name"].firstMatch.tap()
