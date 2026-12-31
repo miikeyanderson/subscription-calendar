@@ -157,7 +157,9 @@ struct RenewalMonthTests {
     @Test func editorValidatesPrices() {
         let locale = Locale(identifier: "en_US")
         #expect(Renewal.parseCents("12.35", locale: locale) == 1235)
-        #expect(Renewal.parseCents("0", locale: locale) == nil)
+        #expect(Renewal.parseCents("0", locale: locale) == 0)
+        #expect(Renewal.parseCents("", locale: locale) == nil)
+        #expect(Renewal.parseCents(".", locale: locale) == nil)
         #expect(Renewal.parseCents("1.234", locale: locale) == nil)
     }
 }

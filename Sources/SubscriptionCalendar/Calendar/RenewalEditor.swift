@@ -41,13 +41,14 @@ struct SubscriptionEditor: View {
         self.review = review
         self.pushed = pushed
         self.onFinished = onFinished
-        _editing = State(initialValue: store.plans.contains { $0.id == plan.id })
+        let editing = store.plans.contains { $0.id == plan.id }
+        _editing = State(initialValue: editing)
         _opened = State(initialValue: plan)
         _name = State(initialValue: plan.name)
         _iconName = State(initialValue: plan.name)
         _iconChoice = State(initialValue: plan.savedIcon)
         _hidesLogo = State(initialValue: plan.hidesLogo)
-        _amount = State(initialValue: Self.amount(of: plan))
+        _amount = State(initialValue: editing ? Self.amount(of: plan) : "")
         _date = State(initialValue: plan.start.date(in: calendar) ?? Date())
         _frequency = State(initialValue: plan.cadence)
     }
@@ -179,7 +180,7 @@ struct SubscriptionEditor: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !amount.isEmpty && cents == nil {
-                    Text("Enter a positive price with up to eight digits and two decimal places.")
+                    Text("Enter a price with up to eight digits and two decimal places.")
                         .font(.footnote)
                         .foregroundStyle(warningColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -286,7 +287,7 @@ struct SubscriptionEditor: View {
     }
 
     private static func amount(of plan: Renewal) -> String {
-        plan.price == 0 ? "" : plan.price.formatted(.number.grouping(.never).precision(.fractionLength(2)))
+        plan.price.formatted(.number.grouping(.never).precision(.fractionLength(2)))
     }
 
     private func show(_ latest: Renewal) {

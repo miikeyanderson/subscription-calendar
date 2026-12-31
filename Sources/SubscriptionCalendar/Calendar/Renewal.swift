@@ -74,7 +74,7 @@ struct Renewal: Codable, Equatable, Identifiable {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return start.date(in: calendar) != nil && Self.cleanName(name) == name
-            && (1...9_999_999_999).contains(cents)
+            && (0...9_999_999_999).contains(cents)
     }
 
     static func cleanName(_ name: String) -> String? {
@@ -91,14 +91,14 @@ struct Renewal: Codable, Equatable, Identifiable {
         let parts = amount.split(separator: ".", omittingEmptySubsequences: false)
         guard (1...2).contains(parts.count), parts[0].count <= 8 else { return nil }
         let fraction = parts.count == 2 ? String(parts[1]) : ""
-        guard fraction.count <= 2 else { return nil }
+        guard fraction.count <= 2, !(parts[0] + fraction).isEmpty else { return nil }
         let digits = String(parts[0]) + fraction + String(repeating: "0", count: 2 - fraction.count)
         var cents = 0
         for digit in digits {
             guard digit.isNumber, let n = digit.wholeNumberValue, (0...9).contains(n) else { return nil }
             cents = cents * 10 + n
         }
-        return cents > 0 ? cents : nil
+        return cents
     }
 
     static func money(_ cents: Int, locale: Locale = .current) -> String {

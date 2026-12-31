@@ -118,10 +118,18 @@ final class RenewalStoreTests {
         #expect(store.plans.isEmpty)
     }
 
+    @Test func freeEntryIsReadBack() throws {
+        let free = plan("Free trial", cents: 0)
+        try RenewalStore(file: file).add(free)
+        let store = RenewalStore(file: file)
+        #expect(!store.unavailable)
+        #expect(store.plans == [free])
+    }
+
     @Test func damagedFileIsLeftAlone() throws {
         let saved = plan("Music lessons")
         let duplicated = try JSONEncoder().encode([saved, saved])
-        let invalid = try JSONEncoder().encode([plan("Free trial", cents: 0)])
+        let invalid = try JSONEncoder().encode([plan("Refund", cents: -1)])
         for damaged in [Data(), Data("not a calendar".utf8), duplicated, invalid] {
             try write(damaged)
             let store = RenewalStore(file: file)
