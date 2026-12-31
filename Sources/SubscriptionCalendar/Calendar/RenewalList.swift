@@ -159,6 +159,8 @@ struct SubscriptionRowLabel: View {
     var body: some View {
         HStack(spacing: 11) {
             SubscriptionIcon(name: plan.name, size: 32, category: review.icon(for: plan), logo: review.logo(for: plan))
+                // Without this, the fallback color under the logo shows through it.
+                .compositingGroup()
                 .opacity(timing == .paid ? 0.3 : 1)
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
