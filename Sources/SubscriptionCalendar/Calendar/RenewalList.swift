@@ -38,6 +38,7 @@ struct RenewalList: View {
         Group {
             if pinned {
                 ScrollView { content }
+                    .padding(.top, 16)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollIndicators(.hidden)
                     .id(month.first)
@@ -58,10 +59,10 @@ struct RenewalList: View {
                 .tracking(-0.35)
                 .foregroundStyle(Color.calendarHeading)
                 .accessibilityAddTraits(.isHeader)
-                .frame(minHeight: 44)
+                .frame(minHeight: 34, alignment: .top)
             entries(items)
         }
-        .padding(.top, 6)
+        .padding(.top, pinned ? 0 : 16)
     }
 
     private func entries(_ rows: [RenewalOccurrence]) -> some View {
