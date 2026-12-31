@@ -176,7 +176,8 @@ struct SubscriptionRowLabel: View {
         HStack(spacing: 11) {
             SubscriptionIcon(name: plan.name, size: 32, category: review.icon(for: plan), logo: review.logo(for: plan))
             let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: detail == nil ? .lastTextBaseline : .center))
             layout {
                 VStack(alignment: .leading, spacing: 2) {
                     if let date {
@@ -201,7 +202,7 @@ struct SubscriptionRowLabel: View {
                 Text(plan.price, format: .currency(code: "USD"))
                     .fontSemibold(size: 15)
                     .tracking(-0.35)
-                    .offset(y: -1)
+                    .offset(y: detail == nil ? 0 : -1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
