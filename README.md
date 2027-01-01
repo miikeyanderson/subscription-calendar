@@ -10,7 +10,7 @@ The SwiftUI renewal calendar from **OpenRenewals 2.0.1 (build 13)**, packaged wi
 
 ## Run the demo
 
-1. Open [CalendarDemo.xcodeproj](Demo/CalendarDemo.xcodeproj) in Xcode 27.2 or another compatible Xcode with Swift 6.2 or later.
+1. Open [CalendarDemo.xcodeproj](Demo/CalendarDemo.xcodeproj) in Xcode 27.3 or another compatible Xcode with Swift 6.2 or later.
 2. Select **CalendarDemo**, choose an iPhone simulator running iOS 18.6 or later and press **⌘R**.
 3. Tap a date or **+** to add a subscription. The calendar starts empty on today’s date and keeps your entries between launches.
 
@@ -43,7 +43,7 @@ Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Ca
 
 | Change | Start here |
 | --- | --- |
-| Month layout and paging | SubscriptionCalendarView.swift |
+| Month layout and paging | MonthGrid.swift, CalendarLayout.swift, SubscriptionCalendarView.swift |
 | Dates, recurrence, totals | Renewal.swift |
 | Day card and renewal rows | SharedDayCard.swift, SubscriptionDaySheet.swift, RenewalList.swift |
 | Add, edit and remove | RenewalEditor.swift |
@@ -57,7 +57,7 @@ Open a pull request against `main`. Describe how to reproduce the issue and incl
 From the repository root, run the package tests and the demo UI tests on an installed simulator. Replace the destination name if needed.
 
 ```sh
-destination='platform=iOS Simulator,name=iPhone 18 Pro'
+destination='platform=iOS Simulator,name=iPhone 17 Pro'
 xcodebuild test -scheme SubscriptionCalendar \
   -destination "$destination" -parallel-testing-enabled NO
 xcodebuild test -project Demo/CalendarDemo.xcodeproj -scheme CalendarDemo \

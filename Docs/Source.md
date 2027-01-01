@@ -14,7 +14,7 @@ At extraction, 14 files under [Calendar](../Sources/SubscriptionCalendar/Calenda
 | Editing and summary | RenewalEditor.swift, MonthDetail.swift |
 | Presentation | Palette.swift, Sheet.swift, SubscriptionIcon.swift, Typography.swift |
 
-The fifteenth file, **RenewalCalendar.swift**, accepts a reference day and an initial month. These replace the app’s simulator-only clock override and let the demo open a reproducible month. Its routing and presentation logic are unchanged.
+The fifteenth file, **RenewalCalendar.swift**, accepts a reference day and an initial month. These replace the app’s simulator-only clock override and let the demo open a reproducible month. It also shares month navigation with the Spending view.
 
 **MonthGrid.swift**, **CalendarLayout.swift** and **FormParts.swift** hold the grid, page layout and form rows that both views share. The `Spending` folder and [PurchaseStore.swift](../Sources/SubscriptionCalendar/PurchaseStore.swift) were written for this repository and are not part of the original files.
 
