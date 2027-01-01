@@ -51,7 +51,7 @@ struct PurchaseEditor: View {
                     .calendarSurface()
 
                 if !amount.isEmpty && cents == nil {
-                    FormWarning("Enter an amount above zero with up to eight digits and two decimal places.")
+                    FormWarning("Enter an amount with up to eight digits and two decimal places.")
                 }
 
                 VStack(spacing: 0) {
@@ -65,7 +65,7 @@ struct PurchaseEditor: View {
                     }
                     Divider()
                     FormField("Date") {
-                        DatePicker("Date", selection: $date, displayedComponents: .date)
+                        DatePicker("Date", selection: $date, in: calendar.pickerDays(including: date), displayedComponents: .date)
                             .environment(\.calendar, calendar)
                             .datePickerStyle(.compact)
                             .labelsHidden()
@@ -138,7 +138,7 @@ struct PurchaseEditor: View {
                 Button("Save", systemImage: "checkmark") { apply(removing: false) }
                     .tint(valid ? Color.calendarInk : Color.calendarControl)
                     .disabled(!valid)
-                    .accessibilityHint(valid ? "" : "Enter an amount above zero and a name.")
+                    .accessibilityHint(valid ? "" : "Enter an amount and a name.")
                     .accessibilityIdentifier("spending.save")
             }
         }
@@ -177,8 +177,11 @@ struct PurchaseEditor: View {
                 try store.remove(opened)
                 onFinished(nil)
             } else if let cents, let clean = Renewal.cleanName(name) {
-                let updated = Purchase(id: opened.id, name: clean, cents: cents,
-                                       day: BillingDay(date, in: calendar), category: category)
+                var updated = opened
+                updated.name = clean
+                updated.cents = cents
+                updated.day = BillingDay(date, in: calendar)
+                if category != opened.category { updated.category = category }
                 if editing { try store.edit(opened, to: updated) } else { try store.add(updated) }
                 onFinished(!editing || updated.day != opened.day ? date : nil)
             }

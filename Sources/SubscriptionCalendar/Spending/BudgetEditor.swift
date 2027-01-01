@@ -21,7 +21,7 @@ struct BudgetEditor: View {
     }
 
     private var cents: Int? {
-        Renewal.parseCents(amount, locale: locale).flatMap { Purchase.validCents.contains($0) ? $0 : nil }
+        Renewal.parseCents(amount, locale: locale).flatMap { PurchaseStore.validBudget.contains($0) ? $0 : nil }
     }
 
     var body: some View {

@@ -80,9 +80,48 @@ final class PurchaseStoreTests {
         #expect(store.budgetCents == 100)
     }
 
+    @Test func freePurchaseSurvivesReopening() throws {
+        let free = purchase("Library card", cents: 0)
+        try PurchaseStore(file: file).add(free)
+        #expect(PurchaseStore(file: file).purchases == [free])
+    }
+
+    @Test func unknownCategoryOpensAndIsKept() throws {
+        try write(#"{"budgetCents":25000,"purchases":[{"id":"00000000-0000-0000-0000-000000000001","name":"Train","cents":500,"category":"travel","day":{"year":2026,"month":12,"day":31}}]}"#)
+        let store = PurchaseStore(file: file)
+        #expect(!store.unavailable)
+        let opened = try #require(store.purchases.first)
+        #expect(opened.category == nil)
+        var edited = opened
+        edited.cents = 600
+        try store.edit(opened, to: edited)
+        try store.add(purchase("Lunch"))
+        #expect(try String(contentsOf: file, encoding: .utf8).contains(#""travel""#))
+        #expect(PurchaseStore(file: file).purchases.first == edited)
+    }
+
+    @Test func failedWriteChangesNothing() throws {
+        let saved = purchase("Lunch")
+        let store = PurchaseStore(file: file)
+        try store.add(saved)
+        let before = try Data(contentsOf: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+
+        var edited = saved
+        edited.cents = 1
+        #expect(throws: (any Error).self) { try store.add(purchase("Dinner")) }
+        #expect(throws: (any Error).self) { try store.edit(saved, to: edited) }
+        #expect(throws: (any Error).self) { try store.remove(saved) }
+        #expect(throws: (any Error).self) { try store.setBudget(100) }
+        #expect(store.purchases == [saved])
+        #expect(store.budgetCents == 25_000)
+        #expect(try Data(contentsOf: file) == before)
+    }
+
     @Test func invalidPurchasesAreRefused() throws {
         let store = PurchaseStore(file: file)
-        #expect(throws: PurchaseStore.Failure.self) { try store.add(purchase("Lunch", cents: 0)) }
+        #expect(throws: PurchaseStore.Failure.self) { try store.add(purchase("Lunch", cents: -1)) }
         #expect(throws: PurchaseStore.Failure.self) { try store.add(purchase("  ")) }
         #expect(throws: PurchaseStore.Failure.self) { try store.setBudget(0) }
         let once = purchase("Lunch")

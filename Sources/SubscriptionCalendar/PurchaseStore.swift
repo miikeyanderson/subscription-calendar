@@ -23,14 +23,25 @@ struct Purchase: Codable, Equatable, Identifiable {
     var name: String
     var cents: Int
     var day: BillingDay
-    var category: PurchaseCategory?
+    private var categoryKey: String?
+
+    /// Nil also stands for a category this version does not know. Saving keeps its name in the file.
+    var category: PurchaseCategory? {
+        get { categoryKey.flatMap(PurchaseCategory.init) }
+        set { categoryKey = newValue?.rawValue }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, cents, day
+        case categoryKey = "category"
+    }
 
     init(id: UUID = UUID(), name: String, cents: Int, day: BillingDay, category: PurchaseCategory? = nil) {
         self.id = id
         self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.cents = cents
         self.day = day
-        self.category = category
+        categoryKey = category?.rawValue
     }
 
     var valid: Bool {
@@ -39,7 +50,7 @@ struct Purchase: Codable, Equatable, Identifiable {
         return day.date(in: calendar) != nil && Renewal.cleanName(name) == name && Self.validCents.contains(cents)
     }
 
-    static let validCents = 1...9_999_999_999
+    static let validCents = 0...9_999_999_999
 }
 
 /// Holds the purchases and the weekly budget in memory, and in their own JSON file when created with one.
@@ -57,10 +68,13 @@ final class PurchaseStore {
         var purchases: [Purchase] = []
 
         var valid: Bool {
-            Purchase.validCents.contains(budgetCents) && purchases.allSatisfy(\.valid)
+            PurchaseStore.validBudget.contains(budgetCents) && purchases.allSatisfy(\.valid)
                 && Set(purchases.map(\.id)).count == purchases.count
         }
     }
+
+    /// Above zero, since the ring divides by it.
+    static let validBudget = 1...9_999_999_999
 
     private var contents = Contents()
     private(set) var unavailable = false
