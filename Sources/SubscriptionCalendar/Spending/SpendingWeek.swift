@@ -27,10 +27,10 @@ struct SpendingWeek {
     let spentCents: Int
     let budgetCents: Int
 
-    init(containing date: Date, calendar: Calendar, purchases: [Purchase], budgetCents: Int) {
+    init(containing date: Date, calendar: Calendar, ledger: PurchaseLedger, budgetCents: Int) {
         let first = calendar.dateInterval(of: .weekOfYear, for: date)!.start
         days = (0..<7).map { calendar.startOfDay(for: calendar.date(byAdding: .day, value: $0, to: first)!) }
-        spentCents = PurchaseLedger(purchases, calendar: calendar).cents(on: days)
+        spentCents = ledger.cents(on: days)
         self.budgetCents = budgetCents
     }
 

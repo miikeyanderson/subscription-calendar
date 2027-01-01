@@ -127,7 +127,6 @@ struct RenewalCalendar: View {
     }
 
     private func select(_ date: Date) {
-        guard let first = calendar.dateInterval(of: .month, for: date)?.start else { return }
-        focus = calendar.isDate(date, equalTo: now, toGranularity: .month) ? nil : BillingDay(first, in: calendar)
+        focus = calendar.focus(on: date, now: now)
     }
 }

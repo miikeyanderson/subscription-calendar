@@ -73,11 +73,11 @@ struct SpendingCalendar: View {
                 Button("Try again") { store.reload() }
             }
         } else {
+            let ledger = PurchaseLedger(store.purchases, calendar: calendar)
             SpendingScreen(
                 month: RenewalMonth(date: focus?.date(in: calendar) ?? now, today: now, calendar: calendar, plans: []),
-                week: SpendingWeek(containing: now, calendar: calendar, purchases: store.purchases,
-                                   budgetCents: store.budgetCents),
-                ledger: PurchaseLedger(store.purchases, calendar: calendar),
+                week: SpendingWeek(containing: now, calendar: calendar, ledger: ledger, budgetCents: store.budgetCents),
+                ledger: ledger,
                 selectedDate: selected?.date(in: calendar) ?? calendar.startOfDay(for: now),
                 onMonthChange: { date in
                     showMonth(date)
@@ -106,8 +106,7 @@ struct SpendingCalendar: View {
     }
 
     private func showMonth(_ date: Date) {
-        guard let first = calendar.dateInterval(of: .month, for: date)?.start else { return }
-        focus = calendar.isDate(date, equalTo: now, toGranularity: .month) ? nil : BillingDay(first, in: calendar)
+        focus = calendar.focus(on: date, now: now)
     }
 
     private func selectDay(_ date: Date) {

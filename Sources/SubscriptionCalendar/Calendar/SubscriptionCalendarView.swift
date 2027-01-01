@@ -146,7 +146,7 @@ struct MonthPage: View {
             .accessibilityIdentifier("subscriptions.\(outside ? "neighbor" : "day").\(number)")
             .accessibilityLabel(date.formatted(month.dateStyle.weekday(.wide).month(.wide).day()))
             .accessibilityValue(([today ? "Today" : ""] + renewals.map { item in
-                "\(item.renewal.name), \(item.renewal.price.formatted(.currency(code: "USD")))"
+                "\(item.renewal.name), \(item.renewal.price.formatted(.dollars))"
             }).filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityHint(renewals.isEmpty ? "Add a subscription on this date" : "View subscriptions on this date")
         }

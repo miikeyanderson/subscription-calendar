@@ -15,7 +15,6 @@ struct SubscriptionEditor: View {
     @FocusState private var input: Input?
     private var valid: Bool { cents != nil && Renewal.cleanName(name) != nil }
 
-    private var warningColor: Color { .calendarRemove }
     // Saving updates the store before the sheet finishes dismissing.
     // Keep the original title and actions for this presentation.
     @State private var editing: Bool
@@ -149,7 +148,7 @@ struct SubscriptionEditor: View {
 
                 VStack(spacing: 0) {
                     FormField("First renewal") {
-                        DatePicker("First renewal", selection: $date, displayedComponents: .date)
+                        DatePicker("First renewal", selection: $date, in: calendar.pickerDays(including: date), displayedComponents: .date)
                             .environment(\.calendar, calendar)
                             .datePickerStyle(.compact)
                             .labelsHidden()
@@ -179,7 +178,7 @@ struct SubscriptionEditor: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(warningColor)
+                    .foregroundStyle(Color.calendarRemove)
                     .accessibilityIdentifier("subscriptions.remove")
                     .alert("Remove from calendar?", isPresented: $confirmingRemoval) {
                         Button("Cancel", role: .cancel) {}
@@ -226,7 +225,7 @@ struct SubscriptionEditor: View {
                 Button("Save", systemImage: "checkmark") { apply(removing: false) }
                     .tint(valid ? Color.calendarInk : Color.calendarControl)
                     .disabled(!valid)
-                    .accessibilityHint(valid ? "" : "Enter a name and a positive price.")
+                    .accessibilityHint(valid ? "" : "Enter a name and a price.")
                     .accessibilityIdentifier("subscriptions.save")
             }
         }

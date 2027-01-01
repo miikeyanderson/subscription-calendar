@@ -8,6 +8,31 @@ extension Calendar {
         result.firstWeekday = firstWeekday
         return result
     }
+
+    /// The years with a page to swipe to.
+    static let shownYears = 1900..<2200
+
+    var shownDays: ClosedRange<Date> {
+        let start = date(from: DateComponents(year: Self.shownYears.lowerBound, month: 1, day: 1))!
+        let end = date(from: DateComponents(year: Self.shownYears.upperBound, month: 1, day: 1))!
+        return start...end.addingTimeInterval(-1)
+    }
+
+    /// A picker shows the nearest day it allows, so a saved day outside the shown years has to stay in its range.
+    func pickerDays(including date: Date) -> ClosedRange<Date> {
+        min(date, shownDays.lowerBound)...max(date, shownDays.upperBound)
+    }
+
+    /// The first day of the month to show for a date. Nil is the current month, which then follows the clock.
+    func focus(on date: Date, now: Date) -> BillingDay? {
+        let shown = min(max(date, shownDays.lowerBound), shownDays.upperBound)
+        guard !isDate(shown, equalTo: now, toGranularity: .month) else { return nil }
+        return BillingDay(dateInterval(of: .month, for: shown)!.start, in: self)
+    }
+}
+
+extension FormatStyle where Self == Decimal.FormatStyle.Currency {
+    static var dollars: Self { .currency(code: "USD") }
 }
 
 /// A renewal is a local calendar day, independent of the time zone in which it was entered.
@@ -112,7 +137,14 @@ struct Renewal: Codable, Equatable, Identifiable {
     }
 
     static func money(_ cents: Int, locale: Locale = .current) -> String {
-        (Decimal(cents) / 100).formatted(.currency(code: "USD").locale(locale))
+        (Decimal(cents) / 100).formatted(.dollars.locale(locale))
+    }
+
+    /// Rounded to a whole dollar. An amount that would round to zero reads as less than a dollar.
+    static func wholeDollars(_ amount: Decimal, locale: Locale = .current) -> String {
+        let style = Decimal.FormatStyle.Currency.dollars.precision(.fractionLength(0))
+            .rounded(rule: .toNearestOrAwayFromZero).locale(locale)
+        return amount < 0.5 ? "<\(Decimal(1).formatted(style))" : amount.formatted(style)
     }
 
     func dates(in interval: DateInterval, calendar: Calendar) -> [Date] {

@@ -72,7 +72,7 @@ struct CalendarScreen: View {
     }
 
     private func addToMonth() {
-        onAdd(month.current ? month.today : month.first)
+        onAdd(month.defaultStart)
     }
 
     private func showSharedDay(_ date: Date?) {

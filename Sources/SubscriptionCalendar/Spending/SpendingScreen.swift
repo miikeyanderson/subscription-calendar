@@ -64,7 +64,7 @@ private struct WeeklyBudget: View {
 
     private var budget: String {
         week.budgetCents.isMultiple(of: 100)
-            ? (week.budgetCents / 100).formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            ? (Decimal(week.budgetCents) / 100).formatted(.dollars.precision(.fractionLength(0)))
             : Renewal.money(week.budgetCents)
     }
 }
@@ -90,7 +90,7 @@ private struct SpendingDay: View {
             }
             .buttonStyle(TactilePressButtonStyle(pressedScale: 0.94))
             .accessibilityLabel(date.formatted(month.dateStyle.weekday(.wide).month(.wide).day()))
-            .accessibilityValue(cents > 0 ? "\(Renewal.money(cents)) spent" : "Nothing spent")
+            .accessibilityValue((today ? "Today, " : "") + (cents > 0 ? "\(Renewal.money(cents)) spent" : "Nothing spent"))
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("spending.\(neighbor ? "neighbor" : "day").\(month.calendar.component(.day, from: date))")
         }

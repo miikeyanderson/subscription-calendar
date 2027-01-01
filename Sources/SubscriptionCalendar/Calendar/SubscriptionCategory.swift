@@ -52,11 +52,6 @@ nonisolated struct SubscriptionMerchant: Hashable, Sendable {
             .lowercased()
     }
 
-    var isUsable: Bool {
-        !["", "unknown", "uncategorized", "payment", "purchase", "debit", "credit", "transfer", "n/a"].contains(name)
-            && name.contains(where: \.isLetter)
-    }
-
     var fallback: SubscriptionCategory {
         let words = Set(name.split(whereSeparator: { !$0.isLetter }).map(String.init))
         let service: SubscriptionCategory

@@ -18,7 +18,8 @@ struct SpendingWeekTests {
     }
 
     private func week(of day: Date, _ purchases: [Purchase] = [], budget: Int = 25_000) -> SpendingWeek {
-        SpendingWeek(containing: day, calendar: calendar, purchases: purchases, budgetCents: budget)
+        SpendingWeek(containing: day, calendar: calendar, ledger: PurchaseLedger(purchases, calendar: calendar),
+                     budgetCents: budget)
     }
 
     @Test func weekCrossesTheYear() {

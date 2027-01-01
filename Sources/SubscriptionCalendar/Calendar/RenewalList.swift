@@ -186,7 +186,7 @@ struct SubscriptionRowLabel: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(plan.price, format: .currency(code: "USD"))
+                Text(plan.price, format: .dollars)
                     .fontSemibold(size: 15)
                     .tracking(-0.35)
                     .offset(y: detail == nil ? 0 : -1)

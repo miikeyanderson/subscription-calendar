@@ -161,5 +161,28 @@ struct RenewalMonthTests {
         #expect(Renewal.parseCents("", locale: locale) == nil)
         #expect(Renewal.parseCents(".", locale: locale) == nil)
         #expect(Renewal.parseCents("1.234", locale: locale) == nil)
+        #expect(Renewal.parseCents("12,35", locale: Locale(identifier: "de_DE")) == 1235)
+    }
+
+    @Test func wholeDollarsNeverHideAnAmount() {
+        let locale = Locale(identifier: "en_US")
+        #expect(Renewal.wholeDollars(0.01, locale: locale) == "<$1")
+        #expect(Renewal.wholeDollars(0.49, locale: locale) == "<$1")
+        #expect(Renewal.wholeDollars(0.5, locale: locale) == "$1")
+        #expect(Renewal.wholeDollars(12.5, locale: locale) == "$13")
+    }
+
+    @Test func focusStaysInShownYears() {
+        let now = date(2027, 1, 1)
+        #expect(calendar.focus(on: date(2027, 1, 31), now: now) == nil)
+        #expect(calendar.focus(on: date(2027, 3, 15), now: now) == BillingDay(date(2027, 3, 1), in: calendar))
+        #expect(calendar.focus(on: date(1850, 6, 1), now: now) == BillingDay(date(1900, 1, 1), in: calendar))
+        #expect(calendar.focus(on: date(2500, 6, 1), now: now) == BillingDay(date(2199, 12, 1), in: calendar))
+    }
+
+    @Test func pickerKeepsASavedDayOutsideShownYears() {
+        #expect(calendar.pickerDays(including: date(2027, 1, 1)) == calendar.shownDays)
+        #expect(calendar.pickerDays(including: date(1850, 6, 15)).contains(date(1850, 6, 15)))
+        #expect(calendar.pickerDays(including: date(2226, 6, 15)).contains(date(2226, 6, 15)))
     }
 }

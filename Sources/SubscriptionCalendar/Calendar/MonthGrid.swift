@@ -6,7 +6,7 @@ struct MonthPager<Page: View>: View {
     let onMonthChange: (Date) -> Void
     @ViewBuilder let page: (_ start: Date, _ shown: Bool) -> Page
 
-    private let pages = 1900 * 12..<2200 * 12
+    private let pages = Calendar.shownYears.lowerBound * 12..<Calendar.shownYears.upperBound * 12
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -47,6 +47,8 @@ struct MonthGrid<Day: View>: View {
     let name: String
     let weekTotal: (Int) -> Decimal
     @ViewBuilder let day: (Date) -> Day
+
+    @Environment(\.locale) private var locale
 
     private let margin: CGFloat = 6
     private let weekTotalWidth: CGFloat = 40
@@ -106,9 +108,8 @@ struct MonthGrid<Day: View>: View {
     private func total(ofWeek row: Int, current: Bool) -> some View {
         let total = weekTotal(row)
         if total > 0 {
-            let amount = Text(total, format: .currency(code: "USD").precision(.fractionLength(0))
-                .rounded(rule: .toNearestOrAwayFromZero))
-            amount
+            let amount = Renewal.wholeDollars(total, locale: locale)
+            Text(amount)
                 .fontMedium(size: 10)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -149,7 +150,7 @@ struct PriceTag: View {
 
     var body: some View {
         let strong = contrast == .increased
-        Text(total, format: .currency(code: "USD"))
+        Text(total, format: .dollars)
             .font(.system(size: strong ? 12 : 11, weight: strong ? .bold : .semibold, design: .rounded))
             .monospacedDigit()
             .lineLimit(1)
