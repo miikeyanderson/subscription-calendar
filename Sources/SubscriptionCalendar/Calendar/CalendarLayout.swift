@@ -93,6 +93,7 @@ struct AddButton: View {
                 .font(.system(size: 21, weight: .medium))
                 .frame(width: 48, height: 48)
                 .glass(in: .circle)
+                .contentShape(.rect)
         }
         .buttonStyle(TactilePressButtonStyle())
     }
