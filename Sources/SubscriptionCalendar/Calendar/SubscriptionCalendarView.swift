@@ -96,12 +96,10 @@ struct MonthPage: View {
     let highlightedDate: Date?
     let onDay: (Date) -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var opened = Date.now
 
     /// The month and the payments start this far from the edge.
     static let textInset: CGFloat = 16
-    private static let secondsPerSubscription = 4.0
 
     var body: some View {
         MonthGrid(month: month, name: "subscriptions", weekTotal: month.total(ofWeek:), day: day)
@@ -114,7 +112,7 @@ struct MonthPage: View {
         let outside = date < month.first || date >= month.interval.end
         let renewals = month.grouped[date] ?? []
         if outside && renewals.isEmpty {
-            plainDay(number, today: today)
+            DayNumber(number: number, today: today)
                 .foregroundStyle(Color.calendarOutside)
                 .accessibilityHidden(true)
         } else {
@@ -122,17 +120,13 @@ struct MonthPage: View {
                 onDay(date)
             } label: {
                 ZStack {
-                    if renewals.count > 1 {
-                        TimelineView(.periodic(from: opened, by: Self.secondsPerSubscription)) { context in
-                            let turn = max(0, Int((context.date.timeIntervalSince(opened) / Self.secondsPerSubscription).rounded()))
-                            sticker(plan: renewals[turn % renewals.count].renewal, count: renewals.count,
-                                    total: month.total(on: date), today: today)
-                                .animation(.easeInOut(duration: 0.45), value: turn)
+                    if !renewals.isEmpty {
+                        DaySticker(items: renewals.map(\.renewal), total: month.total(on: date), today: today,
+                                   opened: opened, name: \.name) { plan in
+                            SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan), logo: review.logo(for: plan))
                         }
-                    } else if let only = renewals.first {
-                        sticker(plan: only.renewal, count: 1, total: only.renewal.price, today: today)
                     } else {
-                        plainDay(number, today: today)
+                        DayNumber(number: number, today: today)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -149,44 +143,6 @@ struct MonthPage: View {
                 "\(item.renewal.name), \(item.renewal.price.formatted(.dollars))"
             }).filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityHint(renewals.isEmpty ? "Add a subscription on this date" : "View subscriptions on this date")
-        }
-    }
-
-    @ViewBuilder
-    private func plainDay(_ number: Int, today: Bool) -> some View {
-        let label = Text(verbatim: "\(number)")
-        if today {
-            label
-                .fontSemibold(size: 17)
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(Color.calendarHeading, in: .circle)
-        } else {
-            label.fontRegular(size: 17)
-        }
-    }
-
-    private func sticker(plan: Renewal, count: Int, total: Decimal, today: Bool) -> some View {
-        VStack(spacing: -5) {
-            ZStack {
-                SubscriptionIcon(name: plan.name, size: 29, category: review.icon(for: plan), logo: review.logo(for: plan))
-                    .rotationEffect(SubscriptionIcon.tilt(for: plan.name))
-                    .shadow(color: .black.opacity(0.13), radius: 2.5, y: 2)
-                    .id(plan.id)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
-            }
-            .overlay(alignment: .topLeading) {
-                if count > 1 {
-                    Text("+\(count - 1)")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .padding(.horizontal, 3)
-                        .frame(minHeight: 13)
-                        .foregroundStyle(Color.calendarPaper)
-                        .background(Color.calendarInk, in: Capsule())
-                        .offset(x: -10, y: -4)
-                }
-            }
-            PriceTag(total: total, today: today)
         }
     }
 }

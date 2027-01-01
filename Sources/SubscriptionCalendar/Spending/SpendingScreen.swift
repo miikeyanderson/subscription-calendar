@@ -11,6 +11,8 @@ struct SpendingScreen: View {
     let onAdd: () -> Void
     let onEdit: (Purchase) -> Void
 
+    @State private var opened = Date.now
+
     var body: some View {
         CalendarLayout {
             MonthHeader(month: month, name: "spending", onMonthChange: onMonthChange)
@@ -43,8 +45,8 @@ struct SpendingScreen: View {
     private func grid(_ page: RenewalMonth) -> some View {
         MonthGrid(month: page, name: "spending",
                   weekTotal: { Decimal(ledger.cents(on: page.dates[$0 * 7..<$0 * 7 + 7])) / 100 }) { date in
-            SpendingDay(date: date, month: page, cents: ledger.cents(on: [date]),
-                        selected: date == selectedDate) { onDay(date) }
+            SpendingDay(date: date, month: page, purchases: ledger.purchases(on: date), cents: ledger.cents(on: [date]),
+                        selected: date == selectedDate, opened: opened) { onDay(date) }
         }
     }
 }
@@ -72,15 +74,18 @@ private struct WeeklyBudget: View {
 private struct SpendingDay: View {
     let date: Date
     let month: RenewalMonth
+    let purchases: [Purchase]
     let cents: Int
     let selected: Bool
+    let opened: Date
     let onSelect: () -> Void
 
     private var neighbor: Bool { !month.interval.contains(date) || date == month.interval.end }
     private var today: Bool { date == month.today }
+    private var number: Int { month.calendar.component(.day, from: date) }
 
     var body: some View {
-        if neighbor && cents == 0 {
+        if neighbor && purchases.isEmpty {
             cell.accessibilityHidden(true)
         } else {
             Button(action: onSelect) {
@@ -90,40 +95,28 @@ private struct SpendingDay: View {
             }
             .buttonStyle(TactilePressButtonStyle(pressedScale: 0.94))
             .accessibilityLabel(date.formatted(month.dateStyle.weekday(.wide).month(.wide).day()))
-            .accessibilityValue((today ? "Today, " : "") + (cents > 0 ? "\(Renewal.money(cents)) spent" : "Nothing spent"))
+            .accessibilityValue((today ? "Today, " : "") + (purchases.isEmpty ? "Nothing spent" : "\(Renewal.money(cents)) spent"))
             .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("spending.\(neighbor ? "neighbor" : "day").\(month.calendar.component(.day, from: date))")
-        }
-    }
-
-    private var cell: some View {
-        VStack(spacing: 0) {
-            number.frame(width: 26, height: 26)
-            if cents > 0 {
-                PriceTag(total: Decimal(cents) / 100, today: today)
-            } else {
-                Color.clear.frame(height: 16)
-            }
+            .accessibilityIdentifier("spending.\(neighbor ? "neighbor" : "day").\(number)")
         }
     }
 
     @ViewBuilder
-    private var number: some View {
-        let number = Text(date, format: month.dateStyle.day()).monospacedDigit()
-        if today {
-            number
-                .fontSemibold(size: 17)
-                .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                .background(Color.calendarHeading, in: .circle)
-        } else {
-            number
-                .fontRegular(size: 17)
+    private var cell: some View {
+        if purchases.isEmpty {
+            DayNumber(number: number, today: today, selected: selected)
                 .foregroundStyle(neighbor ? Color.calendarOutside : .calendarInk)
-                .frame(width: 26, height: 26)
-                .overlay {
-                    if selected { Circle().strokeBorder(Color.calendarHeading, lineWidth: 1.5) }
-                }
+        } else {
+            DaySticker(items: purchases, total: Decimal(cents) / 100, opened: opened, name: \.name) { purchase in
+                SubscriptionIcon(purchase: purchase, size: 29)
+                    .overlay {
+                        if selected && !today {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(Color.calendarHeading, lineWidth: 1.5)
+                                .padding(-3)
+                        }
+                    }
+            }
         }
     }
 }

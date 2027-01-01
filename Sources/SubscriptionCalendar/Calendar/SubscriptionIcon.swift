@@ -4,14 +4,21 @@ import SwiftUI
 struct SubscriptionIcon: View {
     private let merchant: SubscriptionMerchant
     private let size: CGFloat
-    private let category: SubscriptionCategory
+    private let symbol: String?
     private let logo: UIImage?
 
     init(name: String, size: CGFloat, category: SubscriptionCategory = .unknown, logo: UIImage? = nil) {
         merchant = SubscriptionMerchant(name)
         self.size = size
-        self.category = category
+        symbol = category.symbol
         self.logo = logo
+    }
+
+    init(purchase: Purchase, size: CGFloat) {
+        merchant = SubscriptionMerchant(purchase.name)
+        self.size = size
+        symbol = purchase.category?.symbol ?? "bag"
+        logo = nil
     }
 
     private var key: String { merchant.name }
@@ -39,7 +46,7 @@ struct SubscriptionIcon: View {
                         .scaledToFill()
                         .frame(width: size, height: size)
                         .clipShape(shape)
-                } else if let symbol = category.symbol {
+                } else if let symbol {
                     Image(systemName: symbol)
                         .font(.system(size: size * 0.46, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
@@ -52,7 +59,7 @@ struct SubscriptionIcon: View {
                     }
                 }
             }
-            .animation(.easeInOut(duration: 0.18), value: category)
+            .animation(.easeInOut(duration: 0.18), value: symbol)
             .animation(.easeInOut(duration: 0.18), value: key)
             .overlay { shape.strokeBorder(.black.opacity(0.09), lineWidth: 0.5) }
             .frame(width: size, height: size)

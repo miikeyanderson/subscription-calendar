@@ -72,11 +72,7 @@ private struct PurchaseRow: View {
     var body: some View {
         Button(action: edit) {
             HStack(spacing: 11) {
-                Image(systemName: purchase.category?.symbol ?? "bag")
-                    .font(.system(size: 15, weight: .medium))
-                    .frame(width: 32, height: 32)
-                    .background(Color.calendarMenu, in: .rect(cornerRadius: 8))
-                    .accessibilityHidden(true)
+                SubscriptionIcon(purchase: purchase, size: 32)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(purchase.name)
                         .fontSemibold(size: 15)
