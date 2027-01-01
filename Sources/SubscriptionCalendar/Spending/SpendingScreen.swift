@@ -107,7 +107,7 @@ private struct SpendingDay: View {
             DayNumber(number: number, today: today, selected: selected)
                 .foregroundStyle(neighbor ? Color.calendarOutside : .calendarInk)
         } else {
-            DaySticker(items: purchases, total: Decimal(cents) / 100, opened: opened, name: \.name) { purchase in
+            DaySticker(items: purchases, total: Decimal(cents) / 100, today: today, opened: opened, name: \.name) { purchase in
                 SubscriptionIcon(purchase: purchase, size: 29)
                     .overlay {
                         if selected && !today {

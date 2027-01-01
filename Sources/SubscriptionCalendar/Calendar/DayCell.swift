@@ -29,7 +29,7 @@ struct DayNumber: View {
 struct DaySticker<Item: Identifiable, Icon: View>: View {
     let items: [Item]
     let total: Decimal
-    var today = false
+    let today: Bool
     /// Days that share this moment change their icon together.
     let opened: Date
     let name: (Item) -> String
