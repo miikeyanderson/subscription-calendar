@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// Small, offline stickers. A merchant name never leaves the device to fetch an icon.
 struct SubscriptionIcon: View {
@@ -6,6 +7,7 @@ struct SubscriptionIcon: View {
     private let size: CGFloat
     private let symbol: String?
     private let logo: UIImage?
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     init(name: String, size: CGFloat, category: SubscriptionCategory = .unknown, logo: UIImage? = nil) {
         merchant = SubscriptionMerchant(name)
@@ -38,11 +40,13 @@ struct SubscriptionIcon: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-        shape.fill(background)
+        // A tinted Home Screen paints every color white, which would hide the white mark.
+        shape.fill(background.opacity(renderingMode == .accented ? 0.3 : 1))
             .overlay {
                 if let logo {
                     Image(uiImage: logo)
                         .resizable()
+                        .widgetAccentedRenderingMode(.fullColor)
                         .scaledToFill()
                         .frame(width: size, height: size)
                         .clipShape(shape)

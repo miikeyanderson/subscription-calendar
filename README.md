@@ -37,6 +37,8 @@ struct CalendarScreen: View {
 
 The Spending view lists what you bought, day by day, against a weekly budget. Its week runs Thursday to Wednesday, and the header always shows the current one. Purchases and the budget, $250 until you change it, are saved in `purchases.json` beside `plans.json`. Nothing in Subscriptions counts toward the budget. `PurchaseStore` adds purchases without any screen, so an import can use it too.
 
+`UpcomingWidget` is a medium or large Home Screen widget with the renewals due in the next 14 days. Add it to the `WidgetBundle` of your app’s widget extension, as in [CalendarWidget.swift](Demo/Widget/CalendarWidget.swift). The app saves a copy of its entries and small logos for the widget in the App Group `group.org.example.SubscriptionCalendar.Demo`, so both targets need that App Group. To use another group, change it in [WidgetCopy.swift](Sources/SubscriptionCalendar/Widget/WidgetCopy.swift).
+
 ## Contribute to the app calendar
 
 Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Calendar). The filenames correspond to the released app. The [source map](Docs/Source.md) identifies shared files and the small integration boundary.
@@ -48,6 +50,7 @@ Start in [Sources/SubscriptionCalendar/Calendar](Sources/SubscriptionCalendar/Ca
 | Day card and renewal rows | SharedDayCard.swift, SubscriptionDaySheet.swift, RenewalList.swift |
 | Add, edit and remove | RenewalEditor.swift |
 | Spending week, purchases and budget | SpendingWeek.swift, PurchaseStore.swift, SpendingScreen.swift |
+| Home Screen widget | UpcomingWidget.swift, UpcomingWidgetView.swift, WidgetCopy.swift |
 | Colors, type and symbols | Palette.swift, Typography.swift, SubscriptionCategory.swift, SubscriptionIcon.swift |
 
 Open a pull request against `main`. Describe how to reproduce the issue and include a test or before-and-after screenshots for visual changes. Keep demo fixtures and storage outside the shared folder. Maintainers can port a reviewed change to the matching app files and test it there. Merging here does not change the shipped app automatically.

@@ -185,4 +185,53 @@ struct RenewalMonthTests {
         #expect(calendar.pickerDays(including: date(1850, 6, 15)).contains(date(1850, 6, 15)))
         #expect(calendar.pickerDays(including: date(2226, 6, 15)).contains(date(2226, 6, 15)))
     }
+
+    private func upcoming(_ today: Date, _ plans: [Renewal]) -> [Date] {
+        RenewalMonth(date: today, today: today, calendar: calendar, plans: plans).upcoming(days: 14).map(\.date)
+    }
+
+    @Test func upcomingCountsTodayAndStopsAfterFourteenDays() {
+        let plans = [3, 4, 17, 18].map { plan(date(2027, 1, $0)) }
+        #expect(upcoming(date(2027, 1, 4), plans) == [date(2027, 1, 4), date(2027, 1, 17)])
+    }
+
+    @Test func upcomingCrossesMonthAndYearEnds() {
+        #expect(upcoming(date(2026, 12, 25), [plan(date(2026, 11, 5))]) == [date(2027, 1, 5)])
+        #expect(upcoming(date(2027, 1, 31), [plan(date(2027, 1, 1))]) == [date(2027, 2, 1)])
+        #expect(upcoming(date(2027, 2, 20), [plan(date(2027, 1, 31))]) == [date(2027, 2, 28)])
+    }
+
+    @Test func upcomingShowsEveryWeeklyRenewalInDateOrder() {
+        let plans = [plan(date(2027, 1, 7), .weekly), plan(date(2026, 12, 8))]
+        #expect(upcoming(date(2027, 1, 1), plans) == [7, 8, 14].map { date(2027, 1, $0) })
+    }
+
+    @Test func upcomingFindsQuarterlyAndYearlyRenewals() {
+        let plans = [plan(date(2026, 10, 10), .quarterly), plan(date(2026, 1, 12), .yearly), plan(date(2026, 2, 12), .yearly)]
+        #expect(upcoming(date(2027, 1, 1), plans) == [date(2027, 1, 10), date(2027, 1, 12)])
+    }
+
+    @Test func upcomingKeepsWholeDaysAcrossAClockChange() {
+        var local = calendar
+        local.timeZone = TimeZone(identifier: "America/New_York")!
+        let today = local.date(from: DateComponents(year: 2027, month: 3, day: 10))!
+        let month = RenewalMonth(date: today, today: today, calendar: local, plans: [plan(date(2027, 3, 11), .weekly)])
+        #expect(month.upcoming(days: 14).map { local.component(.day, from: $0.date) } == [11, 18])
+    }
+
+    @Test func datesReadAsTodayAndTomorrow() {
+        let month = RenewalMonth(date: date(2026, 12, 31), today: date(2026, 12, 31), calendar: calendar, plans: [])
+        #expect(month.dateDescription(date(2026, 12, 31)).hasPrefix("Today, "))
+        #expect(month.dateDescription(date(2027, 1, 1)).hasPrefix("Tomorrow, "))
+        #expect(!month.dateDescription(date(2027, 1, 2)).contains("Tomorrow"))
+    }
+
+    @Test func widgetChangesAtEveryMidnightAcrossAClockChange() {
+        var local = calendar
+        local.timeZone = TimeZone(identifier: "America/New_York")!
+        let now = local.date(from: DateComponents(year: 2027, month: 3, day: 12, hour: 15))!
+        let midnights = UpcomingProvider.midnights(after: now, calendar: local)
+        #expect(midnights.map { local.component(.day, from: $0) } == Array(13...19))
+        #expect(midnights.allSatisfy { local.component(.hour, from: $0) == 0 })
+    }
 }

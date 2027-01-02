@@ -78,23 +78,13 @@ struct RenewalList: View {
                 .accessibilityIdentifier("subscriptions.addEmpty")
             }
             ForEach(rows) { item in
-                SubscriptionRow(plan: item.renewal, date: dateDescription(item.date),
+                SubscriptionRow(plan: item.renewal, date: month.dateDescription(item.date),
                                 timing: month.timing(of: item.date), review: review) {
                     edit(item.renewal)
                 }
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: sort)
-    }
-
-    private func dateDescription(_ date: Date) -> String {
-        let calendar = month.calendar
-        let style = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).month(.abbreviated).day()
-        if date == month.today { return "Today, \(date.formatted(style))" }
-        if calendar.date(byAdding: .day, value: 1, to: month.today) == date {
-            return "Tomorrow, \(date.formatted(style))"
-        }
-        return date.formatted(style.weekday(.wide))
     }
 }
 

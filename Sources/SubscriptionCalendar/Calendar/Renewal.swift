@@ -240,6 +240,23 @@ struct RenewalMonth {
         return calendar.isDate(date, equalTo: today, toGranularity: .weekOfYear) ? .thisWeek : .later
     }
 
+    /// Reaches into the next month only, so `days` has to stay under a month.
+    func upcoming(days: Int) -> [RenewalOccurrence] {
+        (0..<days).flatMap { offset in
+            let day = calendar.date(byAdding: .day, value: offset, to: today)!
+            return grouped[calendar.startOfDay(for: day), default: []]
+        }
+    }
+
+    func dateDescription(_ date: Date) -> String {
+        let style = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).month(.abbreviated).day()
+        if date == today { return "Today, \(date.formatted(style))" }
+        if calendar.date(byAdding: .day, value: 1, to: today) == date {
+            return "Tomorrow, \(date.formatted(style))"
+        }
+        return date.formatted(style.weekday(.wide))
+    }
+
     func format(_ date: Date, _ style: Date.FormatStyle) -> String {
         var format = style
         format.calendar = calendar

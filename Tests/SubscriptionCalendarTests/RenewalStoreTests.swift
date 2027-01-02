@@ -177,4 +177,95 @@ final class RenewalStoreTests {
         #expect(review.logo(for: reopened) == nil)
         #expect(review.icon(for: reopened) == .music)
     }
+
+    private var widgetCopy: WidgetCopy { WidgetCopy(folder: folder.appending(path: "widget")) }
+
+    private func writeLogo(for plan: Renewal, color: UIColor, width: Double = 400, height: Double = 200) throws {
+        let logos = folder.appending(path: "logos")
+        try FileManager.default.createDirectory(at: logos, withIntermediateDirectories: true)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).pngData {
+            color.setFill()
+            $0.fill(bounds)
+        }
+        try image.write(to: logos.appending(path: "\(plan.id).png"))
+    }
+
+    @Test func widgetCopyFollowsEveryChange() throws {
+        let store = RenewalStore(file: file, widgetCopy: widgetCopy)
+        #expect(RenewalStore(file: widgetCopy.file).plans.isEmpty)
+        let first = plan("Music lessons")
+        try store.add(first)
+        #expect(RenewalStore(file: widgetCopy.file).plans == [first])
+        var edited = first
+        edited.cents = 1999
+        try store.edit(first, to: edited)
+        #expect(RenewalStore(file: widgetCopy.file).plans == [edited])
+        try store.remove(edited)
+        #expect(RenewalStore(file: widgetCopy.file).plans.isEmpty)
+        #expect(!RenewalStore(file: widgetCopy.file).unavailable)
+    }
+
+    @Test func openingTheAppCopiesPlansAndSmallLogos() throws {
+        let branded = plan("Music lessons")
+        let saved = try JSONEncoder().encode([branded])
+        try write(saved)
+        try writeLogo(for: branded, color: .red)
+        let original = try Data(contentsOf: folder.appending(path: "logos/\(branded.id).png"))
+
+        _ = RenewalStore(file: file, widgetCopy: widgetCopy)
+        let copied = RenewalStore(file: widgetCopy.file)
+        #expect(copied.plans == [branded])
+        #expect(copied.logos[branded.id]?.size == CGSize(width: 96, height: 48))
+        #expect(try Data(contentsOf: file) == saved)
+        #expect(try Data(contentsOf: folder.appending(path: "logos/\(branded.id).png")) == original)
+    }
+
+    @Test func widgetLogosAreReplacedAndRemovedWithTheOriginals() throws {
+        let branded = plan("Music lessons")
+        try write(JSONEncoder().encode([branded]))
+        try writeLogo(for: branded, color: .red)
+        _ = RenewalStore(file: file, widgetCopy: widgetCopy)
+        let small = widgetCopy.folder.appending(path: "logos/\(branded.id).png")
+        let red = try Data(contentsOf: small)
+
+        try writeLogo(for: branded, color: .blue)
+        let original = folder.appending(path: "logos/\(branded.id).png")
+        try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: original.path)
+        _ = RenewalStore(file: file, widgetCopy: widgetCopy)
+        #expect(try Data(contentsOf: small) != red)
+
+        try FileManager.default.removeItem(at: original)
+        _ = RenewalStore(file: file, widgetCopy: widgetCopy)
+        #expect(!FileManager.default.fileExists(atPath: small.path))
+    }
+
+    @Test func unchangedLogosAreNotCopiedAgain() throws {
+        let branded = plan("Music lessons")
+        try write(JSONEncoder().encode([branded]))
+        try writeLogo(for: branded, color: .red)
+        _ = RenewalStore(file: file, widgetCopy: widgetCopy)
+        let small = widgetCopy.folder.appending(path: "logos/\(branded.id).png")
+        let inode = try FileManager.default.attributesOfItem(atPath: small.path)[.systemFileNumber] as? Int
+        _ = RenewalStore(file: file, widgetCopy: widgetCopy)
+        #expect(try FileManager.default.attributesOfItem(atPath: small.path)[.systemFileNumber] as? Int == inode)
+    }
+
+    @Test func unreadableFileLeavesTheWidgetCopyAlone() throws {
+        let kept = plan("Music lessons")
+        try RenewalStore(file: file, widgetCopy: widgetCopy).add(kept)
+        try write(Data("damaged".utf8))
+        #expect(RenewalStore(file: file, widgetCopy: widgetCopy).unavailable)
+        #expect(RenewalStore(file: widgetCopy.file).plans == [kept])
+    }
+
+    @Test func failedWidgetCopyNeverStopsASave() throws {
+        try write(JSONEncoder().encode([Renewal]()))
+        try Data().write(to: widgetCopy.folder)
+        let added = plan("Music lessons")
+        try RenewalStore(file: file, widgetCopy: widgetCopy).add(added)
+        #expect(RenewalStore(file: file).plans == [added])
+    }
 }

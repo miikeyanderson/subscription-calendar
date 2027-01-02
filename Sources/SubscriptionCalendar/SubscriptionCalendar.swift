@@ -74,7 +74,7 @@ private extension View {
     }
 }
 
-private enum Sample {
+nonisolated enum Sample {
     static func day(_ year: Int, _ month: Int, _ day: Int) -> BillingDay {
         let calendar = Calendar(identifier: .gregorian)
         let date = calendar.date(from: DateComponents(year: year, month: month, day: day))!

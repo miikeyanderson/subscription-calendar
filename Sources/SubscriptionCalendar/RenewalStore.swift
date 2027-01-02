@@ -9,22 +9,26 @@ final class RenewalStore {
 
     /// Shared by every saved calendar, so a save in one window keeps the plans added in another.
     static let saved = RenewalStore(
-        file: .applicationSupportDirectory.appending(path: "SubscriptionCalendar/plans.json")
+        file: .applicationSupportDirectory.appending(path: "SubscriptionCalendar/plans.json"),
+        widgetCopy: .shared
     )
 
     private(set) var plans: [Renewal]
     private(set) var unavailable = false
     private(set) var logos: [Renewal.ID: UIImage] = [:]
     private let file: URL?
+    private let widgetCopy: WidgetCopy?
 
     init(plans: [Renewal]) {
         self.plans = plans
         file = nil
+        widgetCopy = nil
     }
 
-    init(file: URL) {
+    init(file: URL, widgetCopy: WidgetCopy? = nil) {
         plans = []
         self.file = file
+        self.widgetCopy = widgetCopy
         reload()
     }
 
@@ -37,7 +41,11 @@ final class RenewalStore {
         } catch {
             plans = []
             unavailable = true
+            return
         }
+        // The copies below can be made again at the next launch, so a failure must not affect the app.
+        try? widgetCopy?.update(logos: logos, from: Self.logoFolder(beside: file))
+        try? widgetCopy?.update(plans: plans)
     }
 
     func add(_ plan: Renewal) throws {
@@ -69,12 +77,16 @@ final class RenewalStore {
             try JSONEncoder().encode(updated).write(to: file, options: .atomic)
         }
         plans = updated
+        try? widgetCopy?.update(plans: updated)
+    }
+
+    private static func logoFolder(beside file: URL) -> URL {
+        file.deletingLastPathComponent().appending(path: "logos")
     }
 
     /// Brand images are added by hand as `logos/<entry id>.png`, and never downloaded.
     private static func readLogos(beside file: URL) -> [Renewal.ID: UIImage] {
-        let folder = file.deletingLastPathComponent().appending(path: "logos")
-        let images = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        let images = (try? FileManager.default.contentsOfDirectory(at: logoFolder(beside: file), includingPropertiesForKeys: nil)) ?? []
         return images.reduce(into: [:]) { logos, image in
             guard let id = UUID(uuidString: image.deletingPathExtension().lastPathComponent) else { return }
             logos[id] = UIImage(contentsOfFile: image.path)
